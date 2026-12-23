@@ -23,7 +23,7 @@ public class MarkerImage : MonoBehaviour
 
         if (dynamicMapController == null)
         {
-            dynamicMapController = FindObjectOfType<DynamicMapController>();
+            dynamicMapController = FindAnyObjectByType<DynamicMapController>();
             if (dynamicMapController == null)
             {
                 Debug.LogError("[MarkerImage] DynamicMapController could not be found in the scene.");

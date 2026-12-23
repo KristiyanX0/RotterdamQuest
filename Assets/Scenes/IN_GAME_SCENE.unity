@@ -138,6 +138,30 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &9180622952
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1280622952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfbc92d5dd7f48aca73bfc3037e15a47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &9160155578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1960155578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfbc92d5dd7f48aca73bfc3037e15a47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!224 &7233139
 RectTransform:
   m_ObjectHideFlags: 0
@@ -18401,6 +18425,7 @@ GameObject:
   - component: {fileID: 1280622956}
   - component: {fileID: 1280622955}
   - component: {fileID: 1280622954}
+  - component: {fileID: 9180622952}
   m_Layer: 5
   m_Name: ButtonDebugForward
   m_TagString: Untagged
@@ -19849,6 +19874,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1342238040}
   - component: {fileID: 1342238041}
+  - component: {fileID: 9242238039}
   m_Layer: 0
   m_Name: SequenceManager
   m_TagString: Untagged
@@ -19856,6 +19882,19 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &9242238039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342238039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56e94185fa0f440eb3a6c9efe2d409d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  minimumReadingSeconds: 8
 --- !u!4 &1342238040
 Transform:
   m_ObjectHideFlags: 0
@@ -27467,6 +27506,7 @@ GameObject:
   - component: {fileID: 1960155582}
   - component: {fileID: 1960155581}
   - component: {fileID: 1960155580}
+  - component: {fileID: 9160155578}
   m_Layer: 5
   m_Name: Locate
   m_TagString: Untagged
@@ -27584,18 +27624,6 @@ MonoBehaviour:
           m_IntArgument: 3
           m_FloatArgument: 0
           m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-      - m_Target: {fileID: 650908719}
-        m_TargetAssemblyTypeName: UnityEngine.Component, UnityEngine
-        m_MethodName: SendMessage
-        m_Mode: 5
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 4
           m_BoolArgument: 0
         m_CallState: 2
       - m_Target: {fileID: 650908719}

@@ -25,6 +25,7 @@ namespace RotterdamQuestGameUtils
     public class SideQRewardData
     {
         public int id; // Unique identifier for the reward
+        public string placeName; // Shown in the list of discovered places
         public Sprite icon; // Reward icon
         public float mapX; // X position on the map
         public float mapY; // Y position on the map

@@ -24,7 +24,6 @@ public class PlatformInputHandler : MonoBehaviour
     public int enemyDazeHits = 1;
     private int hitedWhileDazed = 0;
 
-    private int toDazedCounter = 1;
     private bool CanSwingSword;
     private float nextAttackTime;
 

@@ -14,7 +14,7 @@ public class MapMarker : MonoBehaviour
     void Awake()
     {
         _rt = GetComponent<RectTransform>();
-        if (mapController == null) mapController = FindObjectOfType<DynamicMapController>();
+        if (mapController == null) mapController = FindAnyObjectByType<DynamicMapController>();
         if (mapController == null) Debug.LogError("DynamicMapController not found in the scene.");
     }
 

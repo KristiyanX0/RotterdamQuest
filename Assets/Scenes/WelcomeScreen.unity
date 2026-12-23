@@ -2793,6 +2793,7 @@ GameObject:
   - component: {fileID: 2051613711}
   - component: {fileID: 2051613710}
   - component: {fileID: 2051613709}
+  - component: {fileID: 9251613707}
   m_Layer: 5
   m_Name: SideQuests
   m_TagString: Untagged
@@ -2800,6 +2801,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &9251613707
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2051613707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 949e76e44e0b424aa8303b07db406970, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  places: {fileID: 11400000, guid: 4fbfca166e1c61cc5a750c047f1e6387, type: 2}
+  openSprite: {fileID: 21300000, guid: 54743c32288d5881893bb4e1ee30c09f, type: 3}
+  closedSprite: {fileID: 21300000, guid: a7404cf395e2f024aa0fb495c637b3c3, type: 3}
+  titleFont: {fileID: 11400000, guid: 94a372258b9bdb27baa757dca925f2b3, type: 2}
 --- !u!224 &2051613708
 RectTransform:
   m_ObjectHideFlags: 0

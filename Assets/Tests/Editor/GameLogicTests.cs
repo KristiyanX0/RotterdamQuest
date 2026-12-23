@@ -205,6 +205,12 @@ public class GameLogicTests
         Assert.AreEqual(constants.maxHealthAmount, health.currentHealth);
     }
 
+    // Total times from the document "Animation Milliseconds".
+    [TestCase("attack", 3.35f), TestCase("idle", 2.2f)]
+    public void EnemyAnimationLastsAsDesigned(string clip, float seconds) =>
+        Assert.That(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/RAW/Animations/" + clip + ".anim").length,
+            Is.EqualTo(seconds).Within(0.03f));
+
     [TestCase(1f, 0), TestCase(0.5f, 1), TestCase(0f, 2)]
     public void HeartsShowTheRightPicture(float fill, int sprite) =>
         Assert.AreEqual(sprite, HearthHealthBar.SpriteIndex(fill, 3));

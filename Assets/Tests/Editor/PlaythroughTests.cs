@@ -53,7 +53,7 @@ public class PlaythroughTests
         yield return null;
         yield return null;
 
-        var sequence = Object.FindObjectOfType<SequenceManager>();
+        var sequence = Object.FindAnyObjectByType<SequenceManager>();
         int last = sequence.GameObjectElement.Count - 1;
         Assert.IsFalse(GameDialog.IsOpen, "a new game must not offer to continue");
 
@@ -64,7 +64,7 @@ public class PlaythroughTests
             Assert.AreEqual(step, sequence.getIndex());
             for (int frame = 0; frame < 5; frame++) yield return null;
         }
-        Object.FindObjectOfType<RewardController>().AddToInventory("sword");
+        Object.FindAnyObjectByType<RewardController>().AddToInventory("sword");
         MapMarkerSpawner.instance.SpawnMarker(3);
 
         // The phone closes the game.
@@ -76,10 +76,10 @@ public class PlaythroughTests
         Press("Continue");
         yield return null;
 
-        sequence = Object.FindObjectOfType<SequenceManager>();
+        sequence = Object.FindAnyObjectByType<SequenceManager>();
         Assert.AreEqual(last / 2, sequence.getIndex());
         CollectionAssert.AreEqual(new[] { "sword" }, InventoryManager.instance.inventoryData.inventory.Select(i => i.itemName));
-        Assert.AreEqual(1, Object.FindObjectsOfType<MapMarker>(true).Length);
+        Assert.AreEqual(1, Object.FindObjectsByType<MapMarker>(FindObjectsInactive.Include).Length);
 
         // To the end, which leads to the battle.
         while (sequence.getIndex() < last)
@@ -105,7 +105,7 @@ public class PlaythroughTests
         BattleManager first = BattleManager.Instance;
         Press("TogglePrefab");
         yield return null;
-        Assert.IsNotNull(Object.FindObjectOfType<PlatformInputHandler>(), "the enemy did not appear");
+        Assert.IsNotNull(Object.FindAnyObjectByType<PlatformInputHandler>(), "the enemy did not appear");
         float end = Time.realtimeSinceStartup + 40;
         while (first != null && Time.realtimeSinceStartup < end) yield return null;
         Assert.IsTrue(first == null, "the enemy never defeated an idle player");

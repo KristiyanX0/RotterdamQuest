@@ -8,7 +8,7 @@ public class VFXListener : MonoBehaviour
     
     void OnEnable()
     {
-        soundManager = FindObjectOfType<SoundManager>();
+        soundManager = FindAnyObjectByType<SoundManager>();
         if (soundManager == null)
         {
             Debug.LogError("SoundManager not found in the scene.");

@@ -18,8 +18,7 @@ public class ARPrefabPlacer : MonoBehaviour
     private Quaternion placementRotation; // Current placement rotation
     private static readonly List<ARRaycastHit> hits = new List<ARRaycastHit>(); // Store raycast hits
 
-    private const float placementIndicatorSizeX = 0.6593134f;
-    private const float placementIndicatorSizeY = 0.8290713f;
+    private static readonly Color NightSky = new Color(0.02f, 0.11f, 0.2f);
 
     private GameObject placedPrefab;
     private static bool toldAboutCamera;
@@ -27,6 +26,7 @@ public class ARPrefabPlacer : MonoBehaviour
     void Start() 
     {
         StartCoroutine(CheckCameraAccess());
+        arCamera.backgroundColor = NightSky; // seen only when the camera is closed
         Screen.sleepTimeout = SleepTimeout.NeverSleep; // the player looks around without touching the screen
         placementIndicator.SetActive(true);
         placementIndicator.transform.position = fallbackTransform.position;
@@ -38,28 +38,19 @@ public class ARPrefabPlacer : MonoBehaviour
 
     void Update()
     {
-        // Continuously check for a valid placement position
-        // if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began)
-        // {
-        //     if (IsTouchOverUIObject(Input.GetTouch(0).position))
-        //     {
-        //         Debug.LogWarning("Touch is over UI object");
-        //         return; // Ignore touch if it's over a UI object
-        //     }
-            isPlacementValid = TryGetPlacementPosition(out placementPosition, out placementRotation);
-        // }
+        if (placedPrefab != null)
+        {
+            placementIndicator.SetActive(false);
+            return; // the search for a surface is slow and not needed any more
+        }
 
-        if (isPlacementValid && placedPrefab == null)
+        isPlacementValid = TryGetPlacementPosition(out placementPosition, out placementRotation);
+
+        if (isPlacementValid)
         {
             placementIndicator.SetActive(true);
             placementIndicator.transform.position = placementPosition + new Vector3(0, placementIndicator.GetComponent<Collider>().bounds.extents.y, 0);
             placementIndicator.transform.rotation = placementRotation;
-            // placementIndicator.transform.localScale = new Vector3(placementIndicatorSizeX, placementIndicatorSizeY, placementIndicatorSizeX);
-        }
-
-        if (placedPrefab != null)
-        {
-            placementIndicator.SetActive(false);
         }
     }
 

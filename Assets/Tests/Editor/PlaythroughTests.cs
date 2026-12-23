@@ -103,15 +103,22 @@ public class PlaythroughTests
         yield return null;
         Time.timeScale = 5f;
 
-        // Lose: do nothing until the enemy wins and the battle starts again.
+        // Lose: do nothing until the enemy wins, then try again.
         BattleManager first = BattleManager.Instance;
         Press("TogglePrefab");
         yield return null;
         Assert.IsNotNull(Object.FindAnyObjectByType<PlatformInputHandler>(), "the enemy did not appear");
         float end = Time.realtimeSinceStartup + 40;
-        while (first != null && Time.realtimeSinceStartup < end) yield return null;
-        Assert.IsTrue(first == null, "the enemy never defeated an idle player");
+        while (!GameDialog.IsOpen && Time.realtimeSinceStartup < end) yield return null;
+        Assert.IsTrue(first.IsOver, "the enemy never defeated an idle player");
+        Assert.IsTrue(GameDialog.IsOpen, "the player must hear about the defeat");
+        BackButton.GoBack();
+        Assert.IsTrue(GameDialog.IsOpen, "the back button must not skip the question");
+        Press("Try again");
+        yield return null;
+        yield return null;
         yield return WaitForScene("AR test", 10);
+        Assert.IsTrue(first == null, "the battle did not start again");
 
         // Win the second try.
         Assert.IsTrue(BattleManager.Instance != null, "no manager after the restart");
@@ -124,12 +131,73 @@ public class PlaythroughTests
         yield return null;
         BattleManager.Instance.EquipWeapon(null);
         Assert.IsTrue(BattleManager.Instance.sword.activeSelf);
+
+        // One bottle: it heals once, and only a wounded player drinks it.
+        BattleManager battle = BattleManager.Instance;
+        var player = Find<HearthHealthManager>("PlayerManagerBar");
+        Assert.IsFalse(battle.HealPlayer(20), "a healthy player must keep the potion");
+        player.TakeDamage(30);
+        Assert.IsTrue(battle.HealPlayer(20));
+        Assert.AreEqual(player.Max - 10, player.currentHealth);
+        Assert.IsFalse(battle.HealPlayer(20), "the bottle is empty");
+
         GameProgress.SetStep(5);
         Find<HearthHealthManager>("EnemyManagerBar").TakeDamage(1000);
+        Assert.IsTrue(battle.IsOver);
+        player.TakeDamage(1000);
+        Assert.IsFalse(GameDialog.IsOpen, "the winner must not lose afterwards");
         yield return WaitForScene("EPILOGUE", 40);
         Assert.IsFalse(GameProgress.HasStarted, "a finished game starts from the beginning");
 
         Time.timeScale = 1f;
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator SettingsAreRememberedAndBackClosesPages()
+    {
+        int sound = PlayerPrefs.GetInt("settings.sound", 1), music = PlayerPrefs.GetInt("settings.music", 1);
+        SessionState.SetInt("sound", sound);
+        SessionState.SetInt("music", music);
+        SessionState.SetBool("notice", PrivacyNotice.Seen);
+        PlayerPrefs.SetInt("settings.sound", 1);
+        PlayerPrefs.SetInt("settings.music", 0);
+        PrivacyNotice.Seen = false;
+        EditorSceneManager.OpenScene("Assets/Scenes/WelcomeScreen.unity");
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+
+        Assert.IsTrue(GameDialog.IsOpen, "the notice about Google AR must be shown once");
+        Press("I understand");
+        Assert.IsTrue(PrivacyNotice.Seen);
+        yield return null;
+
+        Assert.IsTrue(AudioManager.Instance.GetComponent<AudioSource>().mute, "the music was switched off last time");
+        Assert.IsFalse(SoundManager.Instance.GetComponent<AudioSource>().mute);
+        Press("SettingsButton");
+        yield return null;
+        yield return null;
+        var button = Find<ButtonSePressedUI>("SoundMusic");
+        Assert.AreEqual(button.pressedSprite, button.GetComponent<Image>().sprite, "the button must show that the music is off");
+        Press("SoundMusic");
+        Assert.IsFalse(AudioManager.Instance.GetComponent<AudioSource>().mute);
+        Assert.AreEqual(button.unpressedSprite, button.GetComponent<Image>().sprite);
+
+        Press("Credits");
+        yield return null;
+        Assert.IsNotNull(GameObject.Find("CanvasCredits"));
+        BackButton.GoBack();
+        yield return null;
+        Assert.IsNull(GameObject.Find("CanvasCredits"), "back closes the credits");
+        BackButton.GoBack();
+        Assert.IsTrue(GameDialog.IsOpen, "back asks before leaving");
+        BackButton.GoBack();
+        Assert.IsFalse(GameDialog.IsOpen, "back again stays in the game");
+
+        PlayerPrefs.SetInt("settings.sound", SessionState.GetInt("sound", 1));
+        PlayerPrefs.SetInt("settings.music", SessionState.GetInt("music", 1));
+        PrivacyNotice.Seen = SessionState.GetBool("notice", false);
         yield return new ExitPlayMode();
     }
 }

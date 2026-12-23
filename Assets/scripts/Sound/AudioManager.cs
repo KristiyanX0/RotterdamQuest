@@ -1,10 +1,15 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using System.Collections.Generic;
 
+/// <summary>Plays the music of each scene. The choice of the player is remembered.</summary>
+[RequireComponent(typeof(AudioSource))]
 public class AudioManager : MonoBehaviour
 {
-    public static AudioManager Instance;
+    private const string Key = "settings.music";
+
+    public static AudioManager Instance { get; private set; }
+    public static bool IsOn => PlayerPrefs.GetInt(Key, 1) == 1;
 
     [System.Serializable]
     public class SceneMusic
@@ -18,102 +23,38 @@ public class AudioManager : MonoBehaviour
 
     private void Awake()
     {
-        audioSource = GetComponent<AudioSource>();
-
-        if (audioSource == null)
+        if (Instance != null && Instance != this)
         {
-            Debug.LogError("No AudioSource found on this GameObject. Please add one.");
-            enabled = false;
+            gameObject.SetActive(false); // Destroy waits for the end of the frame, and it must not play until then
+            Destroy(gameObject);
             return;
         }
-
-        if (Instance == null)
-        {
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
-            audioSource.loop = true;
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
-    }
-
-    private void OnEnable() // on enabling object 
-    {
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+        audioSource = GetComponent<AudioSource>();
+        audioSource.loop = true;
+        audioSource.mute = !IsOn;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    private void OnDisable() // on disabling object
+    private void OnDestroy()
     {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (Instance == this) SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        PlayMusicForScene(scene.name);
-    }
-
-    private void PlayMusicForScene(string sceneName)
-    {
-        foreach (SceneMusic entry in sceneMusicList)
-        {
-            if (entry.sceneName == sceneName)
-            {
-                if (audioSource.clip != entry.musicClip)
-                {
-                    audioSource.clip = entry.musicClip;
-                    audioSource.Play();
-                }
-                return;
-            }
-        }
-
-        audioSource.Stop();
-    }
-
-    public void PauseMusic()
-    {
-        if (audioSource.isPlaying)
-            audioSource.Pause();
-    }
-
-    public void ResumeMusic()
-    {
-        if (!audioSource.isPlaying)
-            audioSource.UnPause();
-    }
-
-    public void TogglePause()
-    {
-        if (audioSource.isPlaying)
-            audioSource.Pause();
-        else
-            audioSource.UnPause();
+        AudioClip music = sceneMusicList.Find(entry => entry.sceneName == scene.name)?.musicClip;
+        if (audioSource.clip == music && audioSource.isPlaying) return;
+        audioSource.clip = music;
+        if (music != null) audioSource.Play();
+        else audioSource.Stop();
     }
 
     public void ToggleMute()
     {
-        audioSource.mute = !audioSource.mute;
+        PlayerPrefs.SetInt(Key, IsOn ? 0 : 1);
+        PlayerPrefs.Save();
+        audioSource.mute = !IsOn;
     }
-
-    public void StopMusic()
-    {
-        audioSource.Stop();
-    }
-
-    public void SetVolume(float volume)
-    {
-        audioSource.volume = Mathf.Clamp01(volume);
-    }
-
-    public void ChangeTrack(AudioClip newClip)
-    {
-        if (audioSource.clip != newClip)
-        {
-            audioSource.clip = newClip;
-            audioSource.Play();
-        }
-    }
-
 }

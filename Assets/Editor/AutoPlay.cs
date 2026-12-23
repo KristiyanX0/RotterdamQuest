@@ -57,6 +57,7 @@ public static class AutoPlay
     private static void Begin()
     {
         Application.runInBackground = true;
+        PrivacyNotice.Seen = true;
         PhoneCamera.Blocked = true; // do not switch on the webcam of the computer
         bool onlyBattle = SessionState.GetBool(Key + ".Battle", false);
         if (!onlyBattle) GameProgress.Reset();

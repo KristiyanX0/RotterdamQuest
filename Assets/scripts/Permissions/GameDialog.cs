@@ -14,6 +14,9 @@ public class GameDialog : MonoBehaviour
 
     public static bool IsOpen => _current != null;
 
+    /// <summary>The font of the game.</summary>
+    public static TMP_FontAsset Font => Resources.Load<TMP_FontAsset>("Fonts & Materials/Adventurer SDF");
+
     /// <summary>Optional check run when the player returns to the game; true closes the dialog.</summary>
     private Func<bool> _closeWhen;
     private Action _onClosedByCheck;
@@ -89,10 +92,11 @@ public class GameDialog : MonoBehaviour
         label.transform.SetParent(parent, false);
         label.rectTransform.anchoredPosition = position;
         label.rectTransform.sizeDelta = area;
-        var font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Adventurer SDF"); // the font of the game
-        if (font != null) label.font = font;
+        label.font = Font;
         label.text = text;
-        label.fontSize = size;
+        label.enableAutoSizing = true; // long messages get smaller letters instead of leaving the panel
+        label.fontSizeMax = size;
+        label.fontSizeMin = size * 0.6f;
         label.color = Color.white;
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;

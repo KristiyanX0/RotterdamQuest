@@ -5,11 +5,8 @@
     <!-- Essential Vibration Permission -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- For Android 12+ compatibility -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-
-    <!-- Optional: Prevent Doze mode blocking -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- USE_FULL_SCREEN_INTENT and WAKE_LOCK were removed: vibration does not need them, and
+         Google Play allows the first one only to alarm and calling apps. -->
 
     <application android:allowBackup="true">
         <!-- Your library components (if any) -->

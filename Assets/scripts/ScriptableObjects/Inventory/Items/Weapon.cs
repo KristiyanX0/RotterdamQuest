@@ -5,10 +5,9 @@ public class Weapon : Item
 {
     public int attackPower;
 
-    public override void Use()
+    public override bool Use()
     {
-        Debug.Log("Equipped " + itemName + " with " + attackPower + " attack power.");
-        BattleManager.Instance.EquipWeapon(this);
+        if (BattleManager.Instance != null) BattleManager.Instance.EquipWeapon(this);
+        return false;
     }
 }
-

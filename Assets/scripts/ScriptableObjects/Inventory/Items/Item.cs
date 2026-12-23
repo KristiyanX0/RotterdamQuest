@@ -9,8 +9,6 @@ public class Item : ScriptableObject
 
     public enum ItemType { Potion, Weapon, Shield, Other }
 
-    public virtual void Use()
-    {
-        Debug.Log("Used " + itemName);
-    }
+    /// <summary>Items work only in the battle. Returns true when nothing is left of the item.</summary>
+    public virtual bool Use() => false;
 }

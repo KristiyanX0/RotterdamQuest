@@ -54,4 +54,33 @@ public class SceneTests
         for (int frame = 0; frame < 90; frame++) yield return null;
         yield return new ExitPlayMode();
     }
+
+    [Test]
+    public void EveryButtonHasASound([ValueSource(nameof(BuildScenes))] string path)
+    {
+        EditorSceneManager.OpenScene(path);
+        var silent = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Include)
+            .Where(b => b.name != "Shield") // BattleSounds plays it when the shield is really raised
+            .Where(b => !b.TryGetComponent(out PlaySound sound) || sound.soundClip == null)
+            .Where(b => !Enumerable.Range(0, b.onClick.GetPersistentEventCount()).Any(i => b.onClick.GetPersistentMethodName(i) == "PlaySound"))
+            .Select(b => b.name).ToList();
+        CollectionAssert.IsEmpty(silent);
+    }
+
+    [Test]
+    public void EveryEventOfTheBattleHasASound()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        SerializedProperty field = new SerializedObject(UnityEngine.Object.FindAnyObjectByType<BattleSounds>()).GetIterator();
+        while (field.NextVisible(true))
+            if (field.propertyType == SerializedPropertyType.ObjectReference) Assert.IsNotNull(field.objectReferenceValue, field.name);
+    }
+
+    [Test]
+    public void TheGameHasItsOwnIcon()
+    {
+        foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(UnityEditor.Build.NamedBuildTarget.Android))
+            foreach (PlatformIcon icon in PlayerSettings.GetPlatformIcons(UnityEditor.Build.NamedBuildTarget.Android, kind))
+                Assert.IsNotNull(icon.GetTexture(), $"{kind} {icon.width}");
+    }
 }

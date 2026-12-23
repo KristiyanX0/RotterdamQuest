@@ -47,7 +47,9 @@ public class SideQuestsMenu : MonoBehaviour
         list = BuildList(discovered);
     }
 
-    private void CloseList()
+    public bool IsListOpen => list != null;
+
+    public void CloseList()
     {
         if (list != null) Destroy(list);
         list = null;

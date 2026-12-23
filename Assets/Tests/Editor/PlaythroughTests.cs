@@ -119,6 +119,9 @@ public class PlaythroughTests
         Press("TogglePrefab");
         yield return null;
         yield return null;
+        // Touching the enemy before taking the sword must not log an error.
+        Object.FindAnyObjectByType<PlatformInputHandler>().SendMessage("OnInteraction");
+        yield return null;
         BattleManager.Instance.EquipWeapon(null);
         Assert.IsTrue(BattleManager.Instance.sword.activeSelf);
         GameProgress.SetStep(5);

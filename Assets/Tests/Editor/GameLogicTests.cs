@@ -172,6 +172,18 @@ public class GameLogicTests
     }
 
     [Test]
+    public void WinningKeepsTheDiscoveredPlaces()
+    {
+        GameProgress.SetStep(12);
+        GameProgress.AddMarker(3);
+        GameProgress.Finish();
+        Assert.IsFalse(GameProgress.HasStarted);
+        CollectionAssert.AreEqual(new[] { 3 }, GameProgress.Markers);
+        GameProgress.Reset();
+        Assert.IsEmpty(GameProgress.Markers);
+    }
+
+    [Test]
     public void ItemsAreSavedOnceAndLoadedBack()
     {
         var data = AssetDatabase.LoadAssetAtPath<InventoryData>(Inventory);

@@ -8,23 +8,48 @@ using UnityEngine;
 
 /// <summary>
 /// Builds the game for Android.
-/// Test APK:    -executeMethod AndroidBuild.TestApk
+/// Quick APK:   -executeMethod AndroidBuild.QuickApk (for trying things out, skips the slow C++ step)
+/// Test APK:    -executeMethod AndroidBuild.TestApk (built like the store version)
 /// Store AAB:   -executeMethod AndroidBuild.StoreBundle (needs a keystore set in Player Settings)
 /// </summary>
 public static class AndroidBuild
 {
+    [MenuItem("Tools/Rotterdam Quest/Build Quick APK")]
+    public static void QuickApk()
+    {
+        try
+        {
+            Build("Builds/RotterdamQuest-quick.apk", false, BuildOptions.Development | BuildOptions.CompressWithLz4, true);
+        }
+        finally
+        {
+            UseStoreCode(); // the quick settings must never end up in a store build
+        }
+    }
+
     [MenuItem("Tools/Rotterdam Quest/Build Test APK")]
     public static void TestApk() => Build("Builds/RotterdamQuest-test.apk", false, BuildOptions.Development);
 
     [MenuItem("Tools/Rotterdam Quest/Build Google Play Bundle")]
     public static void StoreBundle() => Build("Builds/RotterdamQuest.aab", true, BuildOptions.None);
 
-    private static void Build(string output, bool bundle, BuildOptions options)
+    /// <summary>Google Play requires 64-bit code, which needs the slow C++ step.</summary>
+    private static void UseStoreCode()
     {
-        UseLocalTools();
-        // Google Play requires 64-bit code and API level 36.
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+    }
+
+    private static void Build(string output, bool bundle, BuildOptions options, bool quick = false)
+    {
+        UseLocalTools();
+        UseStoreCode();
+        if (quick)
+        {
+            // Mono runs only as 32-bit code on Android.
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.Mono2x);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7;
+        }
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
         EditorUserBuildSettings.buildAppBundle = bundle;
 

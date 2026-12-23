@@ -22,15 +22,19 @@ public class ARPrefabPlacer : MonoBehaviour
     private const float placementIndicatorSizeY = 0.8290713f;
 
     private GameObject placedPrefab;
+    private static bool toldAboutCamera;
 
     void Start() 
     {
         StartCoroutine(CheckCameraAccess());
+        Screen.sleepTimeout = SleepTimeout.NeverSleep; // the player looks around without touching the screen
         placementIndicator.SetActive(true);
         placementIndicator.transform.position = fallbackTransform.position;
         placementIndicator.transform.rotation = fallbackTransform.rotation;
         placementIndicator.transform.localScale = prefab.transform.localScale;
     }
+
+    void OnDestroy() => Screen.sleepTimeout = SleepTimeout.SystemSetting;
 
     void Update()
     {
@@ -87,7 +91,8 @@ public class ARPrefabPlacer : MonoBehaviour
         yield return new WaitForSecondsRealtime(3f);
         while (!Application.isFocused) yield return null; // the system dialog is still open
         yield return new WaitForSecondsRealtime(1f);
-        if (DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield break;
+        if (toldAboutCamera || DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield break;
+        toldAboutCamera = true; // not again after every lost battle
 
         GameDialog.Show("The camera is closed",
             "With the camera the final battle happens around you. You can allow it in the settings, or fight without it.",

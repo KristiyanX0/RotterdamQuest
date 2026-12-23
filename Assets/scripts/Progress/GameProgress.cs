@@ -44,9 +44,15 @@ public static class GameProgress
     /// <summary>Starts the adventure from the beginning. Settings such as sound are kept.</summary>
     public static void Reset()
     {
+        PlayerPrefs.DeleteKey(MarkersKey);
+        Finish();
+    }
+
+    /// <summary>The quest is won. The discovered places stay in the Side Quests list.</summary>
+    public static void Finish()
+    {
         PlayerPrefs.DeleteKey(StepKey);
         PlayerPrefs.DeleteKey(ItemsKey);
-        PlayerPrefs.DeleteKey(MarkersKey);
         PlayerPrefs.Save();
     }
 

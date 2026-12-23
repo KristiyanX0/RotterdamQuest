@@ -26,6 +26,7 @@ public class PlatformInputHandler : MonoBehaviour
 
     private bool CanSwingSword;
     private float nextAttackTime;
+    private const float SecondsToPrepare = 8f; // to take the sword and the shield out of the bag
 
     private void Awake()
     {
@@ -63,7 +64,7 @@ public class PlatformInputHandler : MonoBehaviour
     void Start()
     {
         HandleDaze.instance.onDaze += getDazed;
-        nextAttackTime = Time.time + UnityEngine.Random.Range(4f, 5f);
+        nextAttackTime = Time.time + SecondsToPrepare;
     } 
 
     private void Update()
@@ -185,7 +186,8 @@ public class PlatformInputHandler : MonoBehaviour
         if (animator != null)
         {
             if (!isDefeated()) {
-                if (BattleManager.Instance.sword.activeSelf && EnemycanBeAttacked == true)
+                if (!BattleManager.Instance.sword.activeSelf) return; // bare hands do nothing
+                if (EnemycanBeAttacked)
                 {
                     // Start the coroutine to show the ImpactSprite for one frame
                     StartCoroutine(ShowImpactSpriteFrame());
@@ -242,7 +244,7 @@ public class PlatformInputHandler : MonoBehaviour
 
     public void OnDefeatedAnimationComplete()
     {
-        GameProgress.Reset(); // the adventure is over, the next one starts from the beginning
+        GameProgress.Finish(); // the adventure is over, the next one starts from the beginning
         SceneManager.LoadScene("EPILOGUE"); // Replace with your next scene name
     }
 

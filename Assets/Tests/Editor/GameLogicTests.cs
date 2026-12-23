@@ -107,20 +107,29 @@ public class GameLogicTests
     public void MarkerAndPlayerMeetAtTheSamePlace([Values(0.5f, 1f, 2f)] float zoom)
     {
         const float longitude = 4.473303f, latitude = 51.917131f; // the starting point of the quest
-        var mapObject = Create("map", typeof(RectTransform), typeof(Image));
-        var pin = Create("pin", typeof(RectTransform));
         var controller = Create("controller").AddComponent<DynamicMapController>();
-        controller.mapImage = mapObject.GetComponent<Image>();
-        controller.mapImage.rectTransform.sizeDelta = new Vector2(1000, 1100);
-        controller.playerPinRectTransform = pin.GetComponent<RectTransform>();
+        controller.mapImage = Create("map", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        RectTransform map = controller.mapImage.rectTransform;
+        map.sizeDelta = new Vector2(1000, 1100);
+        map.anchoredPosition = new Vector2(70, -40); // moved by a finger
         controller.SetCity(0);
         controller.SetZoom(zoom);
 
-        RectTransform map = controller.mapImage.rectTransform;
         Vector2 marker = controller.Map.ToLocal(longitude, latitude, map.rect.size, map.pivot);
-        Vector2 markerOnScreen = controller.CalculateMapPosition(longitude, latitude) + marker * zoom;
+        Vector2 markerOnScreen = map.anchoredPosition + marker * zoom;
+        Assert.That((markerOnScreen - controller.PositionOf(longitude, latitude)).magnitude, Is.LessThan(0.01f));
+    }
 
-        Assert.That(markerOnScreen.magnitude, Is.LessThan(0.01f)); // the pin is in the center
+    [Test]
+    public void WalkingNorthMovesTheIconUp()
+    {
+        var controller = Create("controller").AddComponent<DynamicMapController>();
+        controller.mapImage = Create("map", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        controller.SetCity(0);
+        controller.SetZoom(1f);
+        Vector2 before = controller.PositionOf(4.4733f, 51.9171f), after = controller.PositionOf(4.4743f, 51.9181f);
+        Assert.Greater(after.y, before.y);
+        Assert.Greater(after.x, before.x);
     }
 
     [Test]

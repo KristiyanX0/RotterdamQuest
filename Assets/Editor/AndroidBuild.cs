@@ -49,6 +49,11 @@ public static class AndroidBuild
         if (!Directory.Exists(tools)) return;
         UnityEditor.Android.AndroidExternalToolsSettings.sdkRootPath = Path.Combine(tools, "SDK");
         UnityEditor.Android.AndroidExternalToolsSettings.ndkRootPath = Path.Combine(tools, "NDK");
+        // Java cannot open its local sockets in a temp folder with a shortened name such as KRISTI~1.
+        string temp = Path.Combine(tools, "tmp");
+        Directory.CreateDirectory(temp);
+        Environment.SetEnvironmentVariable("TEMP", temp);
+        Environment.SetEnvironmentVariable("TMP", temp);
         string jdk = Environment.GetEnvironmentVariable("JAVA_HOME");
         if (string.IsNullOrEmpty(jdk)) jdk = Directory.GetDirectories(@"C:\Program Files\Microsoft", "jdk-17*").FirstOrDefault();
         if (!string.IsNullOrEmpty(jdk)) UnityEditor.Android.AndroidExternalToolsSettings.jdkRootPath = jdk.TrimEnd('\\', '/');

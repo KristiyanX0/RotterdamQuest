@@ -16,6 +16,8 @@ public class PhoneCamera
     /// <summary>Automatic tests set this, so they do not switch on a real camera.</summary>
     public static bool Blocked { get; set; }
 
+    private static readonly Color NoPicture = new Color(0f, 0.08f, 0.14f); // the dark blue of the game
+
     private readonly RawImage _display;
     private readonly Vector2 _area;
 
@@ -32,6 +34,7 @@ public class PhoneCamera
 
     public IEnumerator Open()
     {
+        if (!IsPlaying) _display.color = NoPicture;
         if (IsPlaying || Blocked) yield break;
 
         bool allowed = false;
@@ -39,8 +42,8 @@ public class PhoneCamera
         if (!allowed)
         {
             GameDialog.Show("The camera is closed",
-                "This quest needs your camera to take the picture. You can allow it in the settings of the game.",
-                "Open settings", DevicePermissions.OpenAppSettings, "Not now");
+                "With the camera you keep a picture of your adventure. You can allow it in the settings, or play on without it.",
+                "Open settings", DevicePermissions.OpenAppSettings, "Play without it");
             while (!DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield return new WaitForSecondsRealtime(0.5f);
             GameDialog.Close();
         }
@@ -63,7 +66,9 @@ public class PhoneCamera
             waited += Time.unscaledDeltaTime;
             yield return null;
         }
-        if (Texture != null) FitToScreen();
+        if (Texture == null) yield break;
+        FitToScreen();
+        _display.color = Color.white;
     }
 
     public void Close()
@@ -71,6 +76,7 @@ public class PhoneCamera
         if (Texture == null) return;
         Texture.Stop();
         _display.texture = null;
+        _display.color = NoPicture;
         Object.Destroy(Texture);
         Texture = null;
     }

@@ -42,7 +42,8 @@ public class CameraPanelManager : MonoBehaviour
         if (isCapturing) return;
         if (!phoneCamera.IsPlaying)
         {
-            Debug.LogWarning("Camera feed is not active!");
+            // No camera or no permission: the quest was done in the street, so it still counts.
+            onCaptureImage.Invoke();
             return;
         }
         StartCoroutine(Capture());

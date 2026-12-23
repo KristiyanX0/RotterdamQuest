@@ -90,9 +90,9 @@ public class ARPrefabPlacer : MonoBehaviour
         if (DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield break;
 
         GameDialog.Show("The camera is closed",
-            "The final battle happens around you, so the game needs your camera. You can allow it in the settings of the game.",
+            "With the camera the final battle happens around you. You can allow it in the settings, or fight without it.",
             "Open settings", DevicePermissions.OpenAppSettings,
-            "Try again", ReloadBattle,
+            "Fight without it", null,
             () => DevicePermissions.Has(DevicePermissions.Kind.Camera), ReloadBattle);
     }
 

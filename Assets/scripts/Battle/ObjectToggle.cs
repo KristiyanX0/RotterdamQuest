@@ -1,109 +1,181 @@
+using System;
+using System.Collections;
+using Solo.MOST_IN_ONE;
 using UnityEngine;
+using UnityEngine.UI;
 
+/// <summary>
+/// Moves the sword and the shield: how they are drawn from the bag, the strike and the raised shield.
+/// "Hidden" means resting at the edge of the screen, where a part of it stays visible.
+/// </summary>
+[RequireComponent(typeof(Image))]
 public class ObjectToggle : MonoBehaviour
 {
-    [SerializeField]
-    private RectTransform objectRect; // Reference to the RectTransform of the compass
+    public enum Entrance { SpinUp, SlamDown }
 
-    // Positions to hide and show the compass
-    public float offscreenPositionX = -300f; // X position to hide the compass
-    public float offscreenPositionY = 300f; // Y position to hide the compass
-    public float animationDuration = 0.3f; // Time for the animation
-    public float rotationAngle = -33f; // Rotation angle when hiding the compass
-
-    public bool isHidden {get; private set; } // Track whether the compass is hidden
-    private Vector3 shownPosition;
-    private float shownRotationAngle;
-    private Vector3 hidenPosition;
-
-    void Start()
+    private struct Pose
     {
-        if (objectRect == null)
-        {
-            objectRect = GetComponent<RectTransform>(); // Auto-get RectTransform if not set
-        }
+        public Vector2 position;
+        public float angle;
+        public float scale;
 
-        shownPosition = objectRect.anchoredPosition;
-        shownRotationAngle = objectRect.rotation.eulerAngles.z;
-        hidenPosition = new Vector3(offscreenPositionX, offscreenPositionY, 0);
+        public Pose(float x, float y, float angle, float scale = 1f)
+        {
+            position = new Vector2(x, y);
+            this.angle = angle;
+            this.scale = scale;
+        }
+    }
+
+    [SerializeField] private RectTransform objectRect;
+
+    // Where it rests at the edge of the screen
+    public float offscreenPositionX = -300f;
+    public float offscreenPositionY = 300f;
+    public float animationDuration = 0.3f;
+    public float rotationAngle = -33f;
+    [SerializeField] private Entrance entrance = Entrance.SpinUp;
+
+    private static readonly Color Cyan = new Color(0.31f, 0.9f, 1f, 0.55f);
+
+    private Image image;
+    private Pose shown;
+    private Pose rest;
+    private Pose now;
+
+    public bool isHidden { get; private set; } = true;
+
+    private void Awake()
+    {
+        image = GetComponent<Image>();
+        if (objectRect == null) objectRect = (RectTransform)transform;
+        shown = new Pose(objectRect.anchoredPosition.x, objectRect.anchoredPosition.y, objectRect.eulerAngles.z);
+        rest = new Pose(offscreenPositionX, offscreenPositionY, rotationAngle);
+    }
+
+    private void OnEnable()
+    {
         isHidden = true;
-        SetPosition(isHidden);
+        image.raycastTarget = false; // the bag behind it stays usable while it flies in
+        StartCoroutine(entrance == Entrance.SpinUp ? SpinUp() : SlamDown());
     }
 
     public void Toggle()
     {
-        if (isHidden)
-        {
-            Show();
-        }
-        else
-        {
-            Hide();
-        }
-    }
-
-    public void Hide()
-    {
-        // Move the compass to the offscreen X and Y positions and set rotation
-        StopAllCoroutines();
-        StartCoroutine(AnimateToggle(new Vector3(hidenPosition.x, hidenPosition.y, 0), rotationAngle));
-        isHidden = true;
+        if (isHidden) Show();
+        else Hide();
     }
 
     public void Show()
     {
-        // Move the compass back to the original X and Y positions and reset rotation
-        StopAllCoroutines();
-        StartCoroutine(AnimateToggle(new Vector3(shownPosition.x, shownPosition.y, 0), shownRotationAngle));
         isHidden = false;
+        Play(Move(shown, animationDuration * 1.4f, BackOut, 2));
     }
 
-    public void ShowHide() {
-        StartCoroutine(AnimateToggle(new Vector3(shownPosition.x, shownPosition.y, 0), shownRotationAngle, () =>
-        {
-            StartCoroutine(AnimateToggle(new Vector3(hidenPosition.x, hidenPosition.y, 0), rotationAngle));
-        }));
+    public void Hide()
+    {
         isHidden = true;
+        Play(Move(rest, animationDuration * 1.6f, SmoothStep));
     }
 
-    public void SetPosition(bool isHidden)
+    /// <summary>One strike: swings back a little, cuts to the other side and returns.</summary>
+    public void ShowHide()
     {
-        if (isHidden)
-        {
-            objectRect.anchoredPosition = new Vector3(hidenPosition.x, hidenPosition.y, 0);
-            objectRect.eulerAngles = new Vector3(0, 0, rotationAngle);
-        }
-        else
-        {
-            objectRect.anchoredPosition = new Vector3(shownPosition.x, shownPosition.y, 0);
-            objectRect.eulerAngles = new Vector3(0, 0, shownRotationAngle);;
-        }
+        isHidden = true;
+        Play(Strike());
     }
 
-    private System.Collections.IEnumerator AnimateToggle(Vector3 targetPosition, float targetRotation, System.Action callback = null)
+    private void Play(IEnumerator animation)
     {
-        Vector3 startPosition = objectRect.anchoredPosition;
-        float startRotation = objectRect.eulerAngles.z;
-        float elapsedTime = 0;
+        StopAllCoroutines();
+        image.raycastTarget = entrance == Entrance.SlamDown; // only the shield is a button
+        StartCoroutine(animation);
+    }
 
-        while (elapsedTime < animationDuration)
+    private IEnumerator Strike()
+    {
+        yield return Move(new Pose(rest.position.x + 30f, rest.position.y + 90f, rest.angle - 25f), 0.07f, SmoothStep);
+        yield return Move(new Pose(shown.position.x - 170f, shown.position.y - 40f, shown.angle + 45f, 1.08f), 0.13f, EaseIn, 6);
+        yield return new WaitForSeconds(0.05f);
+        yield return Move(rest, 0.22f, SmoothStep);
+    }
+
+    // The sword flies up from below, turning, stops upright with a flash and goes to the hand.
+    private IEnumerator SpinUp()
+    {
+        Set(new Pose(900f, -700f, 180f - 540f, 0.6f));
+        yield return Move(new Pose(540f, 1060f, 180f, 1.15f), 0.42f, EaseOut, 7, true);
+        Land();
+        yield return Move(new Pose(540f, 1040f, 180f), 0.2f, SmoothStep);
+        yield return Move(rest, 0.24f, SmoothStep, 3);
+        Play(Move(rest, 0f, SmoothStep));
+    }
+
+    // The shield falls from above, big and heavy, hits the ground and goes to the hand.
+    private IEnumerator SlamDown()
+    {
+        Set(new Pose(540f, 2500f, 25f, 1.7f));
+        yield return Move(new Pose(540f, 900f, 0f), 0.26f, EaseIn, 5);
+        Land();
+        for (float time = 0f; time < 0.26f; time += Time.deltaTime)
         {
-            // Lerp position
-            objectRect.anchoredPosition = Vector3.Lerp(startPosition, targetPosition, elapsedTime / animationDuration);
-
-            // Lerp rotation
-            float newRotation = Mathf.LerpAngle(startRotation, targetRotation, elapsedTime / animationDuration);
-            objectRect.rotation = Quaternion.Euler(0, 0, newRotation);
-
-            elapsedTime += Time.deltaTime;
+            float left = 1f - time / 0.26f;
+            Set(new Pose(540f + Mathf.Sin(time * 75f) * 22f * left, 900f, Mathf.Sin(time * 60f) * 4f * left, 1f + 0.12f * left));
             yield return null;
         }
+        yield return Move(rest, 0.24f, SmoothStep, 3);
+        Play(Move(rest, 0f, SmoothStep));
+    }
 
-        // Ensure position and rotation snap to the final values
-        objectRect.anchoredPosition = targetPosition;
-        objectRect.rotation = Quaternion.Euler(0, 0, targetRotation);
+    private void Land()
+    {
+        WeaponSpark.Flash(image);
+        WeaponSpark.Burst(objectRect);
+        Most_HapticFeedback.Generate(Most_HapticFeedback.HapticTypes.MediumImpact);
+    }
 
-        callback?.Invoke();
+    /// <param name="shadows">How many fading copies it leaves on the way.</param>
+    /// <param name="fullTurns">Turn all the way instead of the short way.</param>
+    private IEnumerator Move(Pose target, float duration, Func<float, float> ease, int shadows = 0, bool fullTurns = false)
+    {
+        Pose start = now;
+        int left = 0;
+        for (float time = 0f; time < duration; time += Time.deltaTime)
+        {
+            float progress = time / duration;
+            float eased = ease(progress);
+            Set(new Pose
+            {
+                position = Vector2.LerpUnclamped(start.position, target.position, eased),
+                angle = start.angle + (fullTurns ? target.angle - start.angle : Mathf.DeltaAngle(start.angle, target.angle)) * eased,
+                scale = Mathf.LerpUnclamped(start.scale, target.scale, eased),
+            });
+            if (left < shadows && progress * shadows >= left)
+            {
+                WeaponSpark.Shadow(image, Cyan);
+                left++;
+            }
+            yield return null;
+        }
+        Set(target);
+    }
+
+    private void Set(Pose pose)
+    {
+        now = pose;
+        objectRect.anchoredPosition = pose.position;
+        objectRect.localRotation = Quaternion.Euler(0f, 0f, pose.angle);
+        objectRect.localScale = Vector3.one * pose.scale;
+    }
+
+    private static float SmoothStep(float t) => t * t * (3f - 2f * t);
+    private static float EaseIn(float t) => t * t;
+    private static float EaseOut(float t) => 1f - (1f - t) * (1f - t) * (1f - t);
+
+    // Goes a little too far and comes back.
+    private static float BackOut(float t)
+    {
+        t -= 1f;
+        return 1f + t * t * (2.7f * t + 1.7f);
     }
 }
-

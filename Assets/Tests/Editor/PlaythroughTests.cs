@@ -132,6 +132,17 @@ public class PlaythroughTests
         BattleManager.Instance.EquipWeapon(null);
         Assert.IsTrue(BattleManager.Instance.sword.activeSelf);
 
+        // Both weapons fly in, come to rest and leave nothing behind.
+        BattleManager.Instance.EquipShield(null);
+        float settled = Time.time + 2f;
+        while (Time.time < settled) yield return null;
+        var sword = BattleManager.Instance.sword.GetComponent<RectTransform>();
+        var shield = Find<Button>("Shield").GetComponent<RectTransform>();
+        Assert.Less(Vector2.Distance(new Vector2(1000, 600), sword.anchoredPosition), 1f);
+        Assert.Less(Vector2.Distance(new Vector2(-300, 300), shield.anchoredPosition), 1f);
+        Assert.IsTrue(shield.GetComponent<Image>().raycastTarget, "the shield must react to a finger");
+        Assert.IsEmpty(Object.FindObjectsByType<WeaponSpark>());
+
         // One bottle: it heals once, and only a wounded player drinks it.
         BattleManager battle = BattleManager.Instance;
         var player = Find<HearthHealthManager>("PlayerManagerBar");

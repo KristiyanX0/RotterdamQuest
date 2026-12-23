@@ -6688,6 +6688,7 @@ MonoBehaviour:
   offscreenPositionY: 300
   animationDuration: 0.15
   rotationAngle: -33
+  entrance: 1
 --- !u!1 &2069201629
 GameObject:
   m_ObjectHideFlags: 0

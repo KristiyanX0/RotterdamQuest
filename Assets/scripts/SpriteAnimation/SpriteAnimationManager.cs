@@ -43,7 +43,9 @@ public class SpriteAnimationManager : MonoBehaviour
 
     public void PrevAnimation()
     {
-        currentIndex = (currentIndex - 1) % animations.Count;
+        currentIndex = loopAnimations
+            ? (currentIndex - 1 + animations.Count) % animations.Count
+            : Mathf.Max(currentIndex - 1, 0);
         PlayAnimation(currentIndex);
     }
 }

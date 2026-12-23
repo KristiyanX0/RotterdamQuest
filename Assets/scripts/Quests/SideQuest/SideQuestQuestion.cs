@@ -1,96 +1,74 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.Contracts;
-using UnityEngine;
 using System.Linq;
+using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
-using RotterdamQuestGameUtils;
+
 public class SideQuestQuestion : MonoBehaviour
 {
     public SideQuestRewardsData rewardsData;
-    
+
     public GameObject sideQuestQuestions;
     public GameObject SelectedSideQuest;
     public GameObject wellDonePanel;
     public GameObject rewardPanel;
-    
+
     private ImageLoader loader;
-    // SideQRewardData currentSideQRewardDataChosen;
     private int currentSideQuestId;
 
-    private void Start()
+    public ImageLoader getImageLoader()
     {
-        currentSideQuestId = 0;
-        loader = SelectedSideQuest.GetComponentInChildren<ImageLoader>();
-    }
-
-    public ImageLoader getImageLoader() {
+        // The hints ask for this before Start has run.
+        if (loader == null) loader = SelectedSideQuest.GetComponentInChildren<ImageLoader>(true);
         return loader;
     }
 
-    public void ShowSideQuestPanel()
-    {
-        sideQuestQuestions.SetActive(true);
-        SelectedSideQuest.SetActive(false);
-        wellDonePanel.SetActive(false);
-        rewardPanel.SetActive(false);
-    }
+    public void ShowSideQuestPanel() => ShowOnly(sideQuestQuestions);
+
+    public void BackToSideQuestQuestion() => ShowOnly(sideQuestQuestions);
 
     public void ShowSelectedQuest(int index)
     {
-        SelectedSideQuest.SetActive(true);
-        loader.SetImage(index);
-        sideQuestQuestions.SetActive(false);
+        ShowOnly(SelectedSideQuest);
+        getImageLoader().SetImage(index);
     }
 
-    public void ShowWellDone()
-    {
-        wellDonePanel.SetActive(true);
-        SelectedSideQuest.SetActive(false);
-    }
+    public void ShowWellDone() => ShowOnly(wellDonePanel);
 
     public void ShowReward()
     {
-        rewardPanel.SetActive(true);
+        ShowOnly(rewardPanel);
 
+        var reward = rewardsData.Find(currentSideQuestId);
         Image image = rewardPanel.GetComponentsInChildren<Image>()
-                                  .FirstOrDefault(img => img.CompareTag("SideQuestRewardPanel"));
-        if (image != null)
+                                 .FirstOrDefault(img => img.CompareTag("SideQuestRewardPanel"));
+        if (image == null || reward == null)
         {
-            Debug.Log("currentQuestionsIndex: " + currentSideQuestId);
-            Debug.Log("Icon Name: " + rewardsData.RewardsData[currentSideQuestId].icon.name);
-            image.sprite = rewardsData.RewardsData[currentSideQuestId].icon;
+            Debug.LogWarning("Cannot show the reward of side quest " + currentSideQuestId);
+            return;
         }
-
-        wellDonePanel.SetActive(false);
-    }
-
-    public void BackToSideQuestQuestion()
-    {
-        sideQuestQuestions.SetActive(true);
-        SelectedSideQuest.SetActive(false);
-        wellDonePanel.SetActive(false);
-        rewardPanel.SetActive(false);
+        image.sprite = reward.icon;
     }
 
     public void Locate()
     {
-        MapMarkerSpawner.instance.SpawnMarker(currentSideQuestId);
+        if (MapMarkerSpawner.instance != null) MapMarkerSpawner.instance.SpawnMarker(currentSideQuestId);
     }
 
     public void Hide()
     {
-        sideQuestQuestions.SetActive(true);
-        SelectedSideQuest.SetActive(false);
-        wellDonePanel.SetActive(false);
-        rewardPanel.SetActive(false);
-
+        ShowOnly(sideQuestQuestions);
         gameObject.SetActive(false);
     }
 
     public void SetSideQuestId(int id)
     {
         currentSideQuestId = id;
+    }
+
+    private void ShowOnly(GameObject panel)
+    {
+        sideQuestQuestions.SetActive(panel == sideQuestQuestions);
+        SelectedSideQuest.SetActive(panel == SelectedSideQuest);
+        wellDonePanel.SetActive(panel == wellDonePanel);
+        rewardPanel.SetActive(panel == rewardPanel);
     }
 }

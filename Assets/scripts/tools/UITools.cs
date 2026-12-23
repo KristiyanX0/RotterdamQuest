@@ -39,11 +39,21 @@ public class UITools
         return true;
     }
 
+    // The id of a finger is not its index in the list of touches.
+    private static Vector2 PositionOfFinger(int fingerId)
+    {
+        foreach (Touch touch in Input.touches)
+        {
+            if (touch.fingerId == fingerId) return touch.position;
+        }
+        return Input.mousePosition;
+    }
+
     public static bool IsPointerOverUIObject(RectTransform mapRectTransform, int fingerId)
     {
         PointerEventData pointerEventData = new PointerEventData(EventSystem.current)
         {
-            position = Input.GetTouch(fingerId).position
+            position = PositionOfFinger(fingerId)
         };
 
         List<RaycastResult> raycastResults = new List<RaycastResult>();

@@ -1,11 +1,10 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 public class InventoryUI : MonoBehaviour
 {
-    public static InventoryUI Instance;
     [SerializeField]
     private RectTransform contentPanel;
     [SerializeField]
@@ -13,77 +12,40 @@ public class InventoryUI : MonoBehaviour
     [SerializeField]
     private GameObject itemSlotPrefab;
 
-    public void UpdateInventoryUI(Item item)
+    /// <summary>Shows exactly the given items.</summary>
+    public void SyncInventory(List<Item> items)
     {
-        AddItemUIInventory(item);
+        for (int i = contentPanel.childCount - 1; i >= 0; i--)
+        {
+            Transform slot = contentPanel.GetChild(i);
+            slot.SetParent(null, false); // Destroy waits for the end of the frame, but the count must be right now
+            Destroy(slot.gameObject);
+        }
+
+        foreach (Item item in items) AddSlot(item);
+
         RefreshLayout();
-        RefreshText();
+        text.text = contentPanel.childCount + (contentPanel.childCount == 1 ? " ITEM" : " ITEMS");
     }
 
-    private void Awake()
-    {
-        if (Instance == null)
-            Instance = this;
-    }
-
-    void Start()
-    {
-
-    }
-
-    private void AddItemUIInventory(Item item)
+    private void AddSlot(Item item)
     {
         if (item == null) return;
-        GameObject slot = Instantiate(itemSlotPrefab, contentPanel); // Create new UI element
+        GameObject slot = Instantiate(itemSlotPrefab, contentPanel);
         slot.GetComponentInChildren<InventoryItem>().Intialize(item);
         slot.name = item.itemName; // Naming for debugging
     }
 
-    
-    public void RemoveItemUIInventory(Item item)
+    private void RefreshLayout()
     {
-        foreach (Transform child in contentPanel)
-        {
-            if (child.name == item.itemName)
-            {
-                Destroy(child.gameObject);
-                RefreshLayout();
-                RefreshText();
-                return;
-            }
-        }
-    }
+        if (contentPanel.childCount == 0) return;
 
-    public void SyncInventory(List<Item> allInventoryData) {
-        foreach (Transform child in contentPanel) {
-            Destroy(child.gameObject);
-        }
-        foreach (var item in allInventoryData) {
-            AddItemUIInventory(item);
-        }
-        // UpdateInventoryUI(null);
-    }
+        float slotWidth = ((RectTransform)contentPanel.GetChild(0)).sizeDelta.x;
+        float spacing = contentPanel.GetComponent<HorizontalLayoutGroup>().spacing;
+        float neededWidth = slotWidth * contentPanel.childCount + spacing * (contentPanel.childCount - 1);
+        if (neededWidth > contentPanel.sizeDelta.x)
+            contentPanel.sizeDelta = new Vector2(neededWidth, contentPanel.sizeDelta.y);
 
-    public void RefreshLayout()
-    {
-        var contentRect = contentPanel.GetComponent<RectTransform>();
-        var neededWidth = contentPanel.GetChild(0).GetComponent<RectTransform>().sizeDelta.x * contentPanel.childCount + 
-            contentPanel.GetComponent<HorizontalLayoutGroup>().spacing * (contentPanel.childCount - 1);
-        if (neededWidth > contentRect.sizeDelta.x)
-        {
-            contentRect.sizeDelta = new Vector2(neededWidth, contentRect.sizeDelta.y);
-        }
         LayoutRebuilder.ForceRebuildLayoutImmediate(contentPanel);
-    }
-    
-    public void RefreshText()
-    {
-        text.text = contentPanel.childCount.ToString() + " ITEMS";
-    }
-
-    public void HighlightEquippedItem(Item item)
-    {
-        // Implement logic to highlight equipped item visually
-        Debug.Log(item.itemName + " is equipped!");
     }
 }

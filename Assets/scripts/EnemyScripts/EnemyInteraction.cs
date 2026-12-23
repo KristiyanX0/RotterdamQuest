@@ -26,11 +26,12 @@ public class PlatformInputHandler : MonoBehaviour
 
     private int toDazedCounter = 1;
     private bool CanSwingSword;
+    private float nextAttackTime;
 
     private void Awake()
     {
         // Assign the appropriate input handler at startup
-        if (Application.platform == RuntimePlatform.Android)
+        if (Application.isMobilePlatform)
         {
             Debug.Log("Running on Android. Using touch input.");
             handleInput = HandleTouchInput; // Assign touch input handler
@@ -63,6 +64,7 @@ public class PlatformInputHandler : MonoBehaviour
     void Start()
     {
         HandleDaze.instance.onDaze += getDazed;
+        nextAttackTime = Time.time + UnityEngine.Random.Range(4f, 5f);
     } 
 
     private void Update()
@@ -78,8 +80,9 @@ public class PlatformInputHandler : MonoBehaviour
         {
             // Trigger attack
             if (!HandleDaze.instance.isDazed) {
-                if (Time.time % UnityEngine.Random.Range(4f, 5f) < Time.deltaTime)
+                if (Time.time >= nextAttackTime)
                 {
+                    nextAttackTime = Time.time + UnityEngine.Random.Range(4f, 5f);
                     StartAttack();
                 }
             }
@@ -240,6 +243,7 @@ public class PlatformInputHandler : MonoBehaviour
 
     public void OnDefeatedAnimationComplete()
     {
+        GameProgress.Reset(); // the adventure is over, the next one starts from the beginning
         SceneManager.LoadScene("EPILOGUE"); // Replace with your next scene name
     }
 

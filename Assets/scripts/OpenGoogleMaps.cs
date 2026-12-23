@@ -1,15 +1,18 @@
+using System.Globalization;
 using UnityEngine;
 
 public class OpenGoogleMaps : MonoBehaviour
 {
-    // Coordinates for Google Maps (set to 51°55'01.4"N 4°28'24.2"E)
     public float latitude = 51.91706f;
     public float longitude = 4.47339f;
 
-    // Method to open Google Maps with the specified coordinates
-    public void OpenMaps()
+    public void OpenMaps() => Application.OpenURL(BuildUrl(latitude, longitude));
+
+    public static string BuildUrl(float latitude, float longitude)
     {
-        string url = $"https://www.google.com/maps/search/?api=1&query={latitude},{longitude}";
-        Application.OpenURL(url);
+        // Phones in Bulgarian or Dutch write 51,917 with a comma, which breaks the link.
+        string lat = latitude.ToString("0.######", CultureInfo.InvariantCulture);
+        string lon = longitude.ToString("0.######", CultureInfo.InvariantCulture);
+        return $"https://www.google.com/maps/search/?api=1&query={lat},{lon}";
     }
 }

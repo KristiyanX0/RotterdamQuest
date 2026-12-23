@@ -28,6 +28,7 @@ public class HandleDaze : MonoBehaviour
         else if (instance != this)
         {
             Destroy(gameObject);
+            return;
         }
     }
 
@@ -52,7 +53,8 @@ public class HandleDaze : MonoBehaviour
         {
             foreach (Button button in allButtons)
             {
-                if (button.gameObject.name == buttonName)
+                // Resources also returns buttons of prefabs that are not in the scene.
+                if (button.gameObject.scene.IsValid() && button.gameObject.name == buttonName)
                 {
                     buttonListener.Add(button);
                     break; // Stop searching once the button is found.

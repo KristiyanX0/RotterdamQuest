@@ -1,56 +1,32 @@
 using UnityEngine;
-using UnityEngine.UI;
 
-[ExecuteAlways]
+/// <summary>Keeps a marker on its GPS position on the map.</summary>
 public class MapMarker : MonoBehaviour
 {
-  public Vector2 gpsCoords;
-  public DynamicMapController mapController;
-  public int id = -1; // ID for the marker, used for tracking
+    public Vector2 gpsCoords; // x is longitude, y is latitude
+    public DynamicMapController mapController;
+    public int id = -1; // ID for the marker, used for tracking
 
-  public bool GpsUsed = true; // Set to false for testing in the editor
-  RectTransform  _rt;
-  RectTransform  _mapRt;
+    public bool GpsUsed = true; // Set to false to place the marker by hand
 
-  void Awake()
-  {
-    _rt = GetComponent<RectTransform>();
+    private RectTransform _rt;
 
-    // Find the DynamicMapController dynamically
-    mapController = FindObjectOfType<DynamicMapController>();
-    if (mapController == null)
+    void Awake()
     {
-        Debug.LogError("DynamicMapController not found in the scene.");
-        return;
+        _rt = GetComponent<RectTransform>();
+        if (mapController == null) mapController = FindObjectOfType<DynamicMapController>();
+        if (mapController == null) Debug.LogError("DynamicMapController not found in the scene.");
     }
 
-    _mapRt = mapController.mapImage.rectTransform;
-  }
-
-  void LateUpdate()
-  {
-    if (GpsUsed) {
-      Locate();
+    void LateUpdate()
+    {
+        if (GpsUsed && mapController != null) Locate();
     }
-  }
 
-  void Locate() 
-  {
-
-    float pctX = (gpsCoords.x - mapController.bottomLeftGPS.x)
-               / (mapController.topRightGPS.x - mapController.bottomLeftGPS.x);
-    float pctY = (gpsCoords.y - mapController.bottomLeftGPS.y)
-               / (mapController.topRightGPS.y - mapController.bottomLeftGPS.y);
-
-    // 2) Convert into pixels in the map's local space
-    //    Use the map's current rect dimensions, which account for its scale.
-    float currentMapWidth = _mapRt.rect.width;
-    float currentMapHeight = _mapRt.rect.height;
-
-    float px = pctX * currentMapWidth - currentMapWidth * _mapRt.pivot.x;
-    float py = pctY * currentMapHeight - currentMapHeight * _mapRt.pivot.y;
-
-    // 3) Apply the position directly to the marker
-    _rt.anchoredPosition = new Vector2(px, py);
-  }
+    void Locate()
+    {
+        // The marker is a child of the map, so it uses the size before zooming.
+        RectTransform map = mapController.mapImage.rectTransform;
+        _rt.anchoredPosition = mapController.Map.ToLocal(gpsCoords.x, gpsCoords.y, map.rect.size, map.pivot);
+    }
 }

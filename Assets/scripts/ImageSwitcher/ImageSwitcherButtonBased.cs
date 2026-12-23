@@ -25,7 +25,7 @@ public class ImageSwitcherButtonBased
         if (manager.navigationMode == 2)
         {
             // Update button visibility for button-based navigation
-            manager.leftButton.gameObject.SetActive(currentIndex > 0 && currentIndex < manager.images.Length - 1);
+            manager.leftButton.gameObject.SetActive(currentIndex > 0);
             manager.rightButton.gameObject.SetActive(currentIndex < manager.images.Length - 1);
         }
         else
@@ -38,7 +38,7 @@ public class ImageSwitcherButtonBased
 
     private void NextImage()
     {
-        if (currentIndex < manager.images.Length)
+        if (currentIndex < manager.images.Length - 1)
         {
             currentIndex++;
             SetImage(currentIndex);

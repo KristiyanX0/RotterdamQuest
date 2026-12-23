@@ -37,7 +37,7 @@ public class CompassPointer : MonoBehaviour
         if (Input.compass.enabled)
         {
             float currentHeading = Input.compass.trueHeading;
-            float headingDifference = Mathf.Abs(currentHeading - lastHeading);
+            float headingDifference = Mathf.Abs(Mathf.DeltaAngle(lastHeading, currentHeading)) /* 359 and 1 are 2 degrees apart */;
 
             // Check if the update interval has passed and if the heading change is above the threshold
             // if ((Time.time - lastUpdateTime >= updateInterval && headingDifference >= degreeThreshold) || (headingDifference >= degreeThresholdImidiate))

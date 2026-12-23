@@ -23,7 +23,7 @@ public class CompassPointerRotator : MonoBehaviour
         {
             float targetHeading = Input.compass.trueHeading;
 
-            if (Mathf.Abs(targetHeading - heading) >= HEADING_THRESHOLD)
+            if (Mathf.Abs(Mathf.DeltaAngle(heading, targetHeading)) >= HEADING_THRESHOLD)
             {
                 heading = Mathf.LerpAngle(heading, targetHeading, Time.deltaTime * LERP_TIME);
                 pointerTransform.localEulerAngles = new Vector3(0, 0, heading);

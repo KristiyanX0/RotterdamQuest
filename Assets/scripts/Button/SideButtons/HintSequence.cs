@@ -48,7 +48,7 @@ public class HintSequence : MonoBehaviour
         int index = 0;
         for (int i = 0; i < hints.Count; i++) 
         {
-            if (hints[i].first.activeSelf)
+            if (hints[i].first != null && hints[i].first.activeSelf && hints[i].second.Count > 0)
             {
                 if (hints[i].first.CompareTag("SideQuestChooser")) {
                     SideQuestQuestion sideQuestQuestion = hints[i].first.GetComponent<SideQuestQuestion>();
@@ -57,7 +57,8 @@ public class HintSequence : MonoBehaviour
                         index = imageLoader.currentIndex;
                     }
                 }
-                hint = hints[i].second[index];
+                // Some side quests have fewer hints than questions.
+                hint = hints[i].second[Mathf.Clamp(index, 0, hints[i].second.Count - 1)];
             }
         }
         return hint;

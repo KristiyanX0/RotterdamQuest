@@ -1,68 +1,51 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class BattleManager : MonoBehaviour
 {
+    // How long a raised shield protects the player.
+    private const float ShieldSeconds = 1f;
+
     [SerializeField] private GameObject gameShield;
     [SerializeField] public GameObject sword;
-    InventoryData inventoryData;
+
     public static BattleManager Instance { get; private set; }
+
     [SerializeField] private HearthHealthManager PlayerHealth;
     [SerializeField] private HearthHealthManager EnemyHealth;
     [SerializeField] private HealthSerializableConst healthSerializableConst;
 
-    private void Awake()
-    {
-        // If an instance already exists and it's not this one, destroy this object.
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+    private Coroutine shieldRoutine;
 
-        // Assign this object as the instance and make it persist across scenes.
-        Instance = this;
-        DontDestroyOnLoad(gameObject);
+    // Each battle has its own manager. Keeping the old one after a restart left it
+    // pointing at destroyed objects, so the second try could not be won.
+    private void Awake() => Instance = this;
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
-
-    public void EquipShield(Shield shield)
-    {
-        PlayerHealth.SetShieldDefense(shield.defensePower);
-        gameShield.SetActive(!gameShield.activeSelf);
-    }
-    void Update()
-    {
-    }
-
-    private IEnumerator checkDefence()
-    {
-        // yield return new WaitUntil(() => !gameShield.GetComponent<ObjectToggle>().isHidden);
-
-        PlayerHealth.SetShieldDefense(healthSerializableConst.shieldDefense);
-        yield return new WaitForSeconds(1f);
-        PlayerHealth.SetShieldDefense(0f);
-        gameShield.GetComponent<ObjectToggle>().Hide();
-
-    }
+    /// <summary>Puts the shield in the hands of the player. It protects only while it is raised.</summary>
+    public void EquipShield(Shield shield) => gameShield.SetActive(!gameShield.activeSelf);
 
     public void StartCheckDefence()
     {
-        if (!gameShield.GetComponent<ObjectToggle>().isHidden)
-        {
-            StartCoroutine(checkDefence());
-        }
+        if (gameShield.GetComponent<ObjectToggle>().isHidden) return;
+        if (shieldRoutine != null) StopCoroutine(shieldRoutine);
+        shieldRoutine = StartCoroutine(RaiseShield());
     }
 
-
-    public void HealPlayer(float healAmount)
+    private IEnumerator RaiseShield()
     {
-        PlayerHealth.Heal(healAmount);
+        PlayerHealth.SetShieldDefense(healthSerializableConst.shieldDefense);
+        yield return new WaitForSeconds(ShieldSeconds);
+        PlayerHealth.SetShieldDefense(0f);
+        if (gameShield.activeInHierarchy) gameShield.GetComponent<ObjectToggle>().Hide();
+        shieldRoutine = null;
     }
 
-    public void EquipWeapon(Weapon weapon)
-    {
-        sword.SetActive(true);
-    }
+    public void HealPlayer(float healAmount) => PlayerHealth.Heal(healAmount);
+
+    public void EquipWeapon(Weapon weapon) => sword.SetActive(true);
 }

@@ -13065,7 +13065,6 @@ GameObject:
   - component: {fileID: 957960231}
   - component: {fileID: 957960230}
   - component: {fileID: 957960229}
-  - component: {fileID: 957960228}
   m_Layer: 5
   m_Name: START BATTLE BUTTON
   m_TagString: Button
@@ -13073,18 +13072,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 0
---- !u!114 &957960228
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 957960227}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dc88108a31439cc64a454ecebb9e8db2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &957960229
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19977,6 +19964,7 @@ MonoBehaviour:
   - {fileID: 90254597}
   forwardButton: {fileID: 1015294918}
   backButton: {fileID: 2095199475}
+  saveProgress: 1
 --- !u!1 &1345973360
 GameObject:
   m_ObjectHideFlags: 0
@@ -20571,7 +20559,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 502271853}
-        m_TargetAssemblyTypeName: CompassHide, Assembly-CSharp
+        m_TargetAssemblyTypeName: CompassToggle, Assembly-CSharp
         m_MethodName: ToggleCompass
         m_Mode: 1
         m_Arguments:
@@ -23785,7 +23773,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 502271853}
-        m_TargetAssemblyTypeName: CompassHide, Assembly-CSharp
+        m_TargetAssemblyTypeName: CompassToggle, Assembly-CSharp
         m_MethodName: ToggleCompass
         m_Mode: 1
         m_Arguments:

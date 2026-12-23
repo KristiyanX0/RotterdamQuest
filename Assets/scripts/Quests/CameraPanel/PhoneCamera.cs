@@ -1,0 +1,138 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// The live picture of the back camera on a RawImage: asks for access, turns the picture
+/// upright and fills the screen without stretching it. Used by every camera screen.
+/// </summary>
+public class PhoneCamera
+{
+    private const int RequestedWidth = 1920;
+    private const int RequestedHeight = 1080;
+    private const int RequestedFps = 30;
+    private const float FirstFrameTimeout = 5f;
+
+    private readonly RawImage _display;
+    private readonly Vector2 _area;
+
+    public WebCamTexture Texture { get; private set; }
+    public bool IsPlaying => Texture != null && Texture.isPlaying;
+
+    public PhoneCamera(RawImage display)
+    {
+        _display = display;
+        // The picture is laid out sideways in the scenes (2400 x 1080), the screen is upright.
+        Vector2 size = display.rectTransform.rect.size;
+        _area = new Vector2(Mathf.Min(size.x, size.y), Mathf.Max(size.x, size.y));
+    }
+
+    public IEnumerator Open()
+    {
+        if (IsPlaying) yield break;
+
+        bool allowed = false;
+        yield return DevicePermissions.Request(DevicePermissions.Kind.Camera, ok => allowed = ok);
+        if (!allowed)
+        {
+            GameDialog.Show("The camera is closed",
+                "This quest needs your camera to take the picture. You can allow it in the settings of the game.",
+                "Open settings", DevicePermissions.OpenAppSettings, "Not now");
+            while (!DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield return new WaitForSecondsRealtime(0.5f);
+            GameDialog.Close();
+        }
+
+        string device = FindBackCamera();
+        if (device == null)
+        {
+            Debug.LogWarning("This device has no camera.");
+            yield break;
+        }
+
+        Texture = new WebCamTexture(device, RequestedWidth, RequestedHeight, RequestedFps);
+        _display.texture = Texture;
+        Texture.Play();
+
+        // The size and the rotation are wrong until the first real frame.
+        float waited = 0f;
+        while (Texture != null && Texture.width <= 16 && waited < FirstFrameTimeout)
+        {
+            waited += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        if (Texture != null) FitToScreen();
+    }
+
+    public void Close()
+    {
+        if (Texture == null) return;
+        Texture.Stop();
+        _display.texture = null;
+        Object.Destroy(Texture);
+        Texture = null;
+    }
+
+    private void FitToScreen()
+    {
+        int angle = Texture.videoRotationAngle;
+        RectTransform rect = _display.rectTransform;
+        rect.sizeDelta = CoverSize(_area, Texture.width, Texture.height, angle);
+        rect.localEulerAngles = new Vector3(0, 0, -angle);
+        rect.localScale = new Vector3(1, Texture.videoVerticallyMirrored ? -1 : 1, 1);
+    }
+
+    /// <summary>Size of the unrotated picture so that, once rotated, it covers the whole area.</summary>
+    public static Vector2 CoverSize(Vector2 area, float width, float height, int angle)
+    {
+        bool sideways = angle % 180 != 0;
+        float shownWidth = sideways ? height : width;
+        float shownHeight = sideways ? width : height;
+        float scale = Mathf.Max(area.x / shownWidth, area.y / shownHeight);
+        return new Vector2(width * scale, height * scale);
+    }
+
+    private static string FindBackCamera()
+    {
+        WebCamDevice[] devices = WebCamTexture.devices;
+        if (devices.Length == 0) return null;
+        foreach (WebCamDevice device in devices)
+            if (!device.isFrontFacing) return device.name;
+        return devices[0].name;
+    }
+
+    /// <summary>A copy of the current frame, turned upright. The caller destroys it.</summary>
+    public Texture2D TakePhoto()
+    {
+        int width = Texture.width, height = Texture.height;
+        Color32[] source = Texture.GetPixels32();
+        Color32[] upright = RotateClockwise(source, width, height, Texture.videoRotationAngle, Texture.videoVerticallyMirrored);
+        bool sideways = Texture.videoRotationAngle % 180 != 0;
+        var photo = new Texture2D(sideways ? height : width, sideways ? width : height, TextureFormat.RGB24, false);
+        photo.SetPixels32(upright);
+        photo.Apply();
+        return photo;
+    }
+
+    /// <summary>Rotates pixels stored row by row from the bottom, as Unity does.</summary>
+    public static Color32[] RotateClockwise(Color32[] source, int width, int height, int angle, bool flipVertically)
+    {
+        var result = new Color32[source.Length];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                Color32 pixel = source[(flipVertically ? height - 1 - y : y) * width + x];
+                int target;
+                switch (angle)
+                {
+                    case 90: target = (width - 1 - x) * height + y; break;
+                    case 180: target = (height - 1 - y) * width + (width - 1 - x); break;
+                    case 270: target = x * height + (height - 1 - y); break;
+                    default: target = y * width + x; break;
+                }
+                result[target] = pixel;
+            }
+        }
+        return result;
+    }
+}

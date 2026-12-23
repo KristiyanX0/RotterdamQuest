@@ -1,35 +1,54 @@
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Timers;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 public class SequenceManager : MonoBehaviour
 {
     public UnityEvent onSequenceEnd;
     public UnityEvent onSequenceUpdate;
-    // public UnityEvent onSequenceStart;
     public List<GameObject> GameObjectElement; // List of GameObjectElements in sequence
     public Button forwardButton;
     public Button backButton;
-    private int sideQuestIndex = -1;
+
+    [Tooltip("Remember the step, so the player can continue after closing the game.")]
+    [SerializeField] private bool saveProgress = false;
+
     private int currentIndex = 0;
 
     void Start()
     {
-        // Disable all GameObjectElement initially except the first one
         for (int i = 0; i < GameObjectElement.Count; i++)
         {
-            GameObjectElement[i].gameObject.SetActive(i == 0);
+            GameObjectElement[i].SetActive(i == 0);
         }
-        GoToIndex(0);
 
-        // Add listeners to arrow buttons
-        // forwardButton.onClick.AddListener(() => GoForward());
-        // backButton.onClick.AddListener(() => GoBack());
+        int savedStep = saveProgress ? GameProgress.Step : 0;
+        GoToIndex(0, false);
+
+        if (savedStep > 0 && savedStep < GameObjectElement.Count)
+        {
+            GameDialog.Show("Welcome back!", "Your quest is waiting where you left it.",
+                "Continue", () => Resume(savedStep),
+                "Start over", StartOver);
+        }
+        else if (saveProgress)
+        {
+            StartOver();
+        }
+    }
+
+    private void Resume(int step)
+    {
+        if (MapMarkerSpawner.instance != null)
+            foreach (int id in GameProgress.Markers) MapMarkerSpawner.instance.SpawnMarker(id);
+        GoToIndex(step);
+    }
+
+    private void StartOver()
+    {
+        GameProgress.Reset();
+        if (InventoryManager.instance != null) InventoryManager.instance.Reload();
     }
 
     public int getIndex() {
@@ -48,36 +67,26 @@ public class SequenceManager : MonoBehaviour
 
     public void GoToIndex(int index)
     {
-        backButton.gameObject.SetActive(true);
-        forwardButton.gameObject.SetActive(true);
+        GoToIndex(index, saveProgress);
+    }
 
-        if (index == GameObjectElement.Count - 1)
-        {
-            onSequenceEnd?.Invoke();
-        }
+    private void GoToIndex(int index, bool save)
+    {
         if (index < 0 || index >= GameObjectElement.Count)
         {
-            Debug.LogWarning("Index is out of range.");
+            Debug.LogWarning("Index is out of range: " + index);
             return;
         }
-        if (index <= 0)
-        {
-            Debug.Log("Disable back button");
-            backButton.gameObject.SetActive(false);
-        }
-        if (index >= GameObjectElement.Count - 1)
-        {
-            Debug.Log("Disable forward button");
-            forwardButton.gameObject.SetActive(false);
-        }
 
-        Debug.Log("GoToIndex to index: " + index);
         GameObjectElement[currentIndex].SetActive(false);
         currentIndex = index;
         GameObjectElement[currentIndex].SetActive(true);
-        onSequenceUpdate?.Invoke();
 
-        // onSequenceStart?.Invoke();
+        backButton.gameObject.SetActive(index > 0);
+        forwardButton.gameObject.SetActive(index < GameObjectElement.Count - 1);
+
+        if (save) GameProgress.SetStep(index);
+        onSequenceUpdate?.Invoke();
+        if (index == GameObjectElement.Count - 1) onSequenceEnd?.Invoke();
     }
 }
-

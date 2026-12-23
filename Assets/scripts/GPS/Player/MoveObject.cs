@@ -5,7 +5,6 @@ public class MoveObject : MonoBehaviour
 {
     public List<GameObject> referenceGameObjects; // Reference to the GameObject to be touched in order to drag
     public GameObject movableGameObject;  // Reference to the GameObject to be moved
-    public float dragSpeed = 5f;       // Speed at which the object moves with the touch
 
     private Vector2 lastTouchPosition;    // Last position of the touch
     private bool isDragging = false;     // Whether dragging is active
@@ -31,8 +30,8 @@ public class MoveObject : MonoBehaviour
 
                 // Apply the delta to the GameObject's position
                 Vector3 newPosition = movableGameObject.transform.position;
-                newPosition.x += deltaPosition.x * dragSpeed * Time.deltaTime;
-                newPosition.y += deltaPosition.y * dragSpeed * Time.deltaTime;
+                newPosition.x += deltaPosition.x; // stays under the finger at every frame rate
+                newPosition.y += deltaPosition.y; // stays under the finger at every frame rate
                 movableGameObject.transform.position = newPosition;
 
                 // Update the last touch position

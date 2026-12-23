@@ -36,3 +36,6 @@
 mono_crash.*
 
 
+
+# Visual Studio cache
+/.vs/

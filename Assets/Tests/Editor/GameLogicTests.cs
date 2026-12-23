@@ -278,4 +278,28 @@ public class GameLogicTests
         Color32[] half = PhoneCamera.RotateClockwise(new[] { a, b, c }, 3, 1, 180, false);
         CollectionAssert.AreEqual(new[] { c, b, a }, half);
     }
+
+    [Test]
+    public void PagesKeepTheirShapeOnEveryScreen()
+    {
+        var canvas = new GameObject("canvas", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
+        var first = new GameObject("first", typeof(RectTransform));
+        var second = new GameObject("second", typeof(RectTransform));
+        first.transform.SetParent(canvas.transform, false);
+        second.transform.SetParent(canvas.transform, false);
+        var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+        scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(800, 600); // the ending was set up like this
+        ScreenFit.FitPage(scaler);
+        ScreenFit.FitPage(scaler); // again, as after a new scene
+
+        Assert.AreEqual(2400f / 1080f, scaler.referenceResolution.y / scaler.referenceResolution.x, 0.001f);
+        bool isShort = Screen.height < Screen.width * 2400f / 1080f - 1f;
+        Assert.AreEqual(isShort ? 1f : 0f, scaler.matchWidthOrHeight);
+        Transform page = ScreenFit.PageOf(canvas.transform);
+        Assert.AreEqual(isShort, page != canvas.transform);
+        Assert.AreEqual(first.transform, page.GetChild(0), "the order decides what covers what");
+        Assert.AreEqual(second.transform, page.GetChild(1));
+        Object.DestroyImmediate(canvas);
+    }
 }

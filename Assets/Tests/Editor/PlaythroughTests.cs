@@ -200,4 +200,19 @@ public class PlaythroughTests
         PrivacyNotice.Seen = SessionState.GetBool("notice", false);
         yield return new ExitPlayMode();
     }
+
+    [UnityTest]
+    public IEnumerator NewAdventureKeepsTheDiscoveredPlaces()
+    {
+        GameProgress.AddMarker(4);
+        GameProgress.SetItems(new[] { "sword" });
+        EditorSceneManager.OpenScene("Assets/Scenes/IN_GAME_SCENE.unity");
+        yield return new EnterPlayMode();
+        PhoneCamera.Blocked = true;
+        yield return null;
+        yield return null;
+        CollectionAssert.AreEqual(new[] { 4 }, GameProgress.Markers);
+        CollectionAssert.IsEmpty(GameProgress.Items, "the bag of a new adventure is empty");
+        yield return new ExitPlayMode();
+    }
 }

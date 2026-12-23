@@ -9,7 +9,7 @@ Players use their mobile devices to explore the city and interact with virtual o
 ## Features
 
 *   **Augmented Reality:** The game uses AR technology to overlay virtual objects and characters onto the real world.
-*   **Interactive Storytelling:** The game features a branching narrative that allows players to make choices that affect the outcome of the story.
+*   **Interactive Storytelling:** Three main quests, optional side quests that unveil real places, and a final battle.
 *   **Educational Content:** The game includes information about Rotterdam's history, architecture, and cultural heritage.
 *   **Photo Mode:** Players can take photos of themselves with virtual characters and objects.
 
@@ -32,11 +32,17 @@ The game is built using the Unity game engine and makes use of the following tec
 *   **SideQuestQuestion.cs**: Side quests and their rewards.
 *   **PhoneCamera.cs** / **CameraPanelManager.cs**: Live camera, filters and photos.
 *   **ARPrefabPlacer.cs**, **EnemyInteraction.cs**, **BattleManager.cs**: The AR battle.
+*   **BattleSounds.cs**: The sound of every event in the battle.
+*   **ScreenFit.cs**: Fits the pages on old phones, tablets and foldables.
+*   **BackButton.cs**: The back button of the phone.
+*   **PrivacyNotice.cs**: The notice about Google AR that Google requires.
 *   **GameProgress.cs**: Saved progress, items and map markers.
 
 ### Testing without a phone
 
 *   Play `IN_GAME_SCENE`: the Editor pretends you are at the starting point. Walk with the arrow keys and zoom with the mouse wheel.
+*   Tools > Rotterdam Quest > Play the Game Automatically: a robot plays from start to end and saves pictures in `Builds/AutoPlay`.
+*   Tools > Rotterdam Quest > Look at All Screen Sizes: opens all pages on five kinds of screens.
 *   Automatic tests: Window > General > Test Runner > EditMode.
 
 ## Getting Started
@@ -46,15 +52,14 @@ To get a local copy up and running follow these steps.
 ### Prerequisites
 
 *   Unity Hub
-*   Unity 2022.3.x or later
+*   Unity 6.7 LTS (6000.7.1f1)
 
 ### Installation
 
 1.  Clone the repo.
 2.  Open the project in Unity Hub.
 3.  Unity will download and install the necessary packages.
-4.  **Set the aspect ratio to 1080:2400 in your build settings!!!** 
-5.  Build for your target device (Android).
+4.  Build for Android with Tools > Rotterdam Quest: a quick APK, a test APK or the Google Play bundle.
 
-**NOTE: If you don't set the correct aspect ratio, the UI elements will appear stretched.**
+The pages are drawn for 1080 x 2400. `ScreenFit.cs` makes them fit on every other screen.
 

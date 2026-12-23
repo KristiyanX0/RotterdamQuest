@@ -42,6 +42,14 @@ public static class AutoPlay
     [MenuItem("Tools/Rotterdam Quest/Play Only the Battle Automatically")]
     public static void PlayBattle() => Start("Assets/Scenes/AR/AR test.unity", true);
 
+    /// <summary>Opens every page that the whole game does not visit, then looks at all pages on other screens.</summary>
+    [MenuItem("Tools/Rotterdam Quest/Look at All Screen Sizes")]
+    public static void PlayScreens()
+    {
+        SessionState.SetBool(Key + ".Screens", true);
+        Start("Assets/Scenes/WelcomeScreen.unity", false);
+    }
+
     private static void Start(string scene, bool onlyBattle)
     {
         QuietTesting.Open();
@@ -65,7 +73,9 @@ public static class AutoPlay
         Running.Clear();
         _picture = 0;
         Application.logMessageReceived += OnLog;
-        Running.Push(onlyBattle ? OnlyBattle() : WholeGame());
+        bool screens = SessionState.GetBool(Key + ".Screens", false);
+        SessionState.SetBool(Key + ".Screens", false);
+        Running.Push(screens ? Screens() : onlyBattle ? OnlyBattle() : WholeGame());
         EditorApplication.update += Step;
     }
 
@@ -143,6 +153,119 @@ public static class AutoPlay
         yield return Picture("back at the start");
     }
 
+    private static readonly (string name, uint width, uint height)[] Sizes =
+    {
+        ("old phone", 1080, 1920), ("long phone", 1080, 2520), ("tablet", 1600, 2560), ("open foldable", 1812, 2176),
+    };
+
+    private static IEnumerator Screens()
+    {
+        PrivacyNotice.Seen = false;
+        SceneManager.LoadScene("WelcomeScreen");
+        yield return 1f;
+        yield return Picture("first start");
+        GameDialog.Close();
+        PrivacyNotice.Seen = true;
+        foreach (int id in Enumerable.Range(1, 10)) GameProgress.AddMarker(id);
+        yield return SidePages("phone");
+        yield return Tutorial();
+        foreach (var size in Sizes)
+        {
+            PlayModeWindow.SetCustomRenderingResolution(size.width, size.height, size.name);
+            yield return 0.6f;
+            yield return SidePages(size.name);
+            yield return AllSteps(size.name);
+            yield return BattleScreen(size.name);
+        }
+        PlayModeWindow.SetCustomRenderingResolution(1080, 2400, "phone");
+        GameProgress.Reset();
+    }
+
+    private static IEnumerator SidePages(string size)
+    {
+        SceneManager.LoadScene("WelcomeScreen");
+        yield return 0.8f;
+        yield return Picture(size + " welcome");
+        foreach (Button button in Buttons()) if (!CanTouch(button)) Problem($"{size}: '{button.name}' cannot be touched");
+        yield return Press("SettingsButton");
+        yield return Picture(size + " settings");
+        yield return Press("SideQuests");
+        yield return Picture(size + " side quests");
+        yield return Press("Back");
+        yield return Press("HowToPlay");
+        yield return Picture(size + " how to play");
+        BackButton.GoBack();
+        yield return 0.2f;
+        yield return Press("SettingsButton");
+        yield return Press("Credits");
+        yield return Picture(size + " credits");
+        BackButton.GoBack();
+        yield return 0.2f;
+        BackButton.GoBack();
+        yield return Picture(size + " leave");
+        BackButton.GoBack();
+    }
+
+    private static IEnumerator Tutorial()
+    {
+        SceneManager.LoadScene("Tutorial");
+        yield return 0.8f;
+        for (int page = 0; page < 16 && SceneManager.GetActiveScene().name == "Tutorial"; page++)
+        {
+            yield return Picture("tutorial");
+            var sequence = Object.FindAnyObjectByType<SequenceManager>();
+            Button leave = Buttons().FirstOrDefault(b => Calls(b, "LoadScene"));
+            if (leave != null) { yield return Press(leave); yield return 0.8f; }
+            else
+            {
+                Button next = Buttons().FirstOrDefault(b => b.transform.IsChildOf(sequence.GameObjectElement[sequence.getIndex()].transform));
+                if (next == null) { Problem("no way on in the tutorial"); sequence.GoForward(); }
+                else yield return Press(next);
+            }
+        }
+        yield return Picture("after the tutorial");
+    }
+
+    private static readonly HashSet<string> Seen = new HashSet<string>();
+
+    private static IEnumerator AllSteps(string size)
+    {
+        GameProgress.Finish();
+        SceneManager.LoadScene("IN_GAME_SCENE");
+        yield return 0.8f;
+        Seen.Clear();
+        var sequence = Object.FindAnyObjectByType<SequenceManager>();
+        for (int step = 0; step < sequence.GameObjectElement.Count - 1; step++)
+        {
+            foreach (GameObject wanted in GlobalInteractionManager.Waiting.ToList()) GlobalInteractionManager.Touch(wanted);
+            yield return 0.12f;
+            foreach (Button button in Buttons().Where(b => b.GetComponentInParent<DeveloperOnly>() == null))
+                if (!TopObject(button, out _)) Problem($"{size}: step {step}: '{button.name}' is outside the screen");
+            // One picture of every kind of page.
+            if (Seen.Add(sequence.GameObjectElement[step].name.Split(' ')[0])) yield return Picture($"{size} step {step}");
+            sequence.GoForward();
+        }
+    }
+
+    private static IEnumerator BattleScreen(string size)
+    {
+        GameProgress.SetItems(new[] { "potion", "shield", "sword" });
+        SceneManager.LoadScene("AR test");
+        yield return 0.8f;
+        yield return Press("TogglePrefab");
+        yield return Press("InventoryButton");
+        foreach (InventoryItem item in Object.FindObjectsByType<InventoryItem>()) item.Use();
+        yield return 0.5f;
+        yield return Picture(size + " battle");
+        yield return Press("InventoryButtonInside");
+        yield return Press("CameraButton");
+        yield return Picture(size + " spells");
+        Object.FindObjectsByType<HearthHealthManager>().First(h => h.name == "PlayerManagerBar").TakeDamage(1000);
+        yield return 1.6f;
+        yield return Picture(size + " defeat");
+        GameDialog.Close();
+    }
+
     private static IEnumerator OnlyBattle()
     {
         yield return 1f;
@@ -154,6 +277,7 @@ public static class AutoPlay
     private static IEnumerator Quest()
     {
         yield return 1f;
+        foreach (DeveloperOnly test in Object.FindObjectsByType<DeveloperOnly>()) test.gameObject.SetActive(false); // as players see it
         var sequence = Object.FindAnyObjectByType<SequenceManager>();
         int guard = 0;
         while (sequence != null && guard++ < 160)
@@ -181,7 +305,8 @@ public static class AutoPlay
                 {
                     yield return Press(asked);
                     yield return Picture($"step {step} tutorial {wanted.name}");
-                    yield return Press(Buttons().FirstOrDefault(b => b.name == "BackButton" && CanTouch(b)) ?? asked); // close it again
+                    yield return Press(Buttons().FirstOrDefault(b => b != asked && CanTouch(b)
+                        && (b.name == "BackButton" || b.name.StartsWith(asked.name))) ?? asked); // close it again
                 }
                 GlobalInteractionManager.Touch(wanted);
                 yield return 0.5f;

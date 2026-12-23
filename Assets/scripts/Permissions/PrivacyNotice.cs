@@ -47,7 +47,7 @@ public class PrivacyNotice : MonoBehaviour
     {
         var label = new GameObject("PrivacyLink", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         RectTransform rect = label.rectTransform;
-        rect.SetParent(canvas, false);
+        rect.SetParent(ScreenFit.PageOf(canvas), false);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
         rect.anchoredPosition = new Vector2(-40f, 60f);
         rect.sizeDelta = new Vector2(300f, 100f);

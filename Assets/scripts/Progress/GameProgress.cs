@@ -41,14 +41,14 @@ public static class GameProgress
         PlayerPrefs.Save();
     }
 
-    /// <summary>Starts the adventure from the beginning. Settings such as sound are kept.</summary>
+    /// <summary>Forgets everything, the discovered places too. Settings such as sound are kept.</summary>
     public static void Reset()
     {
         PlayerPrefs.DeleteKey(MarkersKey);
         Finish();
     }
 
-    /// <summary>The quest is won. The discovered places stay in the Side Quests list.</summary>
+    /// <summary>The next adventure starts from the beginning. The discovered places stay in the Side Quests list.</summary>
     public static void Finish()
     {
         PlayerPrefs.DeleteKey(StepKey);

@@ -35,7 +35,7 @@ public class GameDialog : MonoBehaviour
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1080, 2400);
-        scaler.matchWidthOrHeight = 0f;
+        ScreenFit.Apply(scaler);
 
         _current = root.AddComponent<GameDialog>();
         _current._closeWhen = closeWhen;
@@ -47,14 +47,14 @@ public class GameDialog : MonoBehaviour
         dim.sizeDelta = Vector2.zero;
 
         RectTransform border = Box(root.transform, "Border", Color.white);
-        border.sizeDelta = new Vector2(920, 900);
+        border.sizeDelta = new Vector2(980, 1020);
         RectTransform panel = Box(border, "Panel", new Color(0.08f, 0.07f, 0.12f, 1f));
-        panel.sizeDelta = new Vector2(900, 880);
+        panel.sizeDelta = new Vector2(960, 1000);
 
-        Label(panel, title, 64, new Vector2(0, 330), new Vector2(820, 120));
-        Label(panel, message, 42, new Vector2(0, 90), new Vector2(800, 360));
-        AddButton(panel, primaryText, new Vector2(0, secondaryText == null ? -290 : -200), onPrimary);
-        if (secondaryText != null) AddButton(panel, secondaryText, new Vector2(0, -345), onSecondary);
+        Label(panel, title, 80, new Vector2(0, 385), new Vector2(880, 140));
+        Label(panel, message, 56, new Vector2(0, 85), new Vector2(860, 430));
+        AddButton(panel, primaryText, new Vector2(0, secondaryText == null ? -350 : -235), onPrimary);
+        if (secondaryText != null) AddButton(panel, secondaryText, new Vector2(0, -390), onSecondary);
 
         if (EventSystem.current == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule))
@@ -106,7 +106,7 @@ public class GameDialog : MonoBehaviour
     {
         RectTransform rect = Box(parent, text, new Color(0.31f, 0.9f, 1f, 1f));
         rect.anchoredPosition = position;
-        rect.sizeDelta = new Vector2(720, 120);
+        rect.sizeDelta = new Vector2(800, 136);
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = rect.GetComponent<Image>();
         button.onClick.AddListener(() =>
@@ -114,7 +114,7 @@ public class GameDialog : MonoBehaviour
             Close();
             onClick?.Invoke();
         });
-        Label(rect, text, 46, Vector2.zero, rect.sizeDelta);
+        Label(rect, text, 60, Vector2.zero, rect.sizeDelta);
         rect.GetComponentInChildren<TextMeshProUGUI>().color = Color.black;
     }
 }

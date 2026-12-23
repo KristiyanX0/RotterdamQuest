@@ -47,7 +47,7 @@ public class SequenceManager : MonoBehaviour
 
     private void StartOver()
     {
-        GameProgress.Reset();
+        GameProgress.Finish(); // the places discovered in an earlier adventure stay in the list
         if (InventoryManager.instance != null) InventoryManager.instance.Reload();
     }
 

@@ -13,8 +13,6 @@ using UnityEngine.UI;
 public class SideQuestsMenu : MonoBehaviour
 {
     [SerializeField] private SideQuestRewardsData places;
-    [SerializeField] private Sprite openSprite;
-    [SerializeField] private Sprite closedSprite;
     [SerializeField] private TMP_FontAsset titleFont;
 
     private GameObject list;
@@ -24,9 +22,7 @@ public class SideQuestsMenu : MonoBehaviour
     void OnEnable()
     {
         bool open = Discovered().Count > 0;
-        var image = GetComponent<Image>();
-        image.sprite = open ? openSprite : closedSprite;
-        image.color = open ? Color.white : new Color(0.63f, 0.63f, 0.63f);
+        GetComponent<Image>().color = open ? Color.white : new Color(0.63f, 0.63f, 0.63f);
     }
 
     void OnDisable() => CloseList();
@@ -64,7 +60,7 @@ public class SideQuestsMenu : MonoBehaviour
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1080, 2400);
-        scaler.matchWidthOrHeight = 0f;
+        ScreenFit.Apply(scaler);
 
         Image background = Box(root.transform, "Background", new Color(0f, 0.08f, 0.14f));
         background.rectTransform.anchorMin = Vector2.zero;

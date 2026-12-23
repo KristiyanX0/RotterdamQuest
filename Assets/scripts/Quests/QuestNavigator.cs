@@ -12,11 +12,16 @@ public class QuestNavigator : MonoBehaviour
     [SerializeField] private float minimumReadingSeconds = 8f;
 
     private SequenceManager sequence;
+    private ArrowController tutorialHand;
     private int shownStep = -1;
     private int furthestStep = -1;
     private float shownSince;
 
-    void Awake() => sequence = GetComponent<SequenceManager>();
+    void Awake()
+    {
+        sequence = GetComponent<SequenceManager>();
+        tutorialHand = FindAnyObjectByType<ArrowController>(FindObjectsInactive.Include);
+    }
 
     void Update()
     {
@@ -30,6 +35,8 @@ public class QuestNavigator : MonoBehaviour
         if (step < furthestStep) return;
         furthestStep = step;
 
+        // The tutorial hides the arrows while its hand points at something: wait for the player too.
+        if (tutorialHand != null && tutorialHand.gameObject.activeInHierarchy) return;
         if (GameDialog.IsOpen || Time.time - shownSince < minimumReadingSeconds) return;
         if (!PlayerLocation.TryGet(out float longitude, out float latitude)) return;
         if (!HasArrived(step, longitude, latitude)) return;

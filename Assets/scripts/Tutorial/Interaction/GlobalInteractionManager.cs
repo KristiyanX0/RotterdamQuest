@@ -35,6 +35,14 @@ public static class GlobalInteractionManager
     /// <summary>
     /// Check if the given object was interacted with.
     /// </summary>
+    /// <summary>Counts as a touch of the object. For automatic tests, which have no finger.</summary>
+    public static void Touch(GameObject obj)
+    {
+        if (_listeningObjects.Remove(obj)) _interactedObjects.Add(obj);
+    }
+
+    public static IEnumerable<GameObject> Waiting => _listeningObjects.Keys;
+
     public static bool WasInteracted(GameObject obj)
     {
         return _interactedObjects.Contains(obj);

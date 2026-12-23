@@ -89,6 +89,8 @@ public class GameDialog : MonoBehaviour
         label.transform.SetParent(parent, false);
         label.rectTransform.anchoredPosition = position;
         label.rectTransform.sizeDelta = area;
+        var font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Adventurer SDF"); // the font of the game
+        if (font != null) label.font = font;
         label.text = text;
         label.fontSize = size;
         label.color = Color.white;

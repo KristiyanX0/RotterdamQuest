@@ -13,6 +13,9 @@ public class PhoneCamera
     private const int RequestedFps = 30;
     private const float FirstFrameTimeout = 5f;
 
+    /// <summary>Automatic tests set this, so they do not switch on a real camera.</summary>
+    public static bool Blocked { get; set; }
+
     private readonly RawImage _display;
     private readonly Vector2 _area;
 
@@ -29,7 +32,7 @@ public class PhoneCamera
 
     public IEnumerator Open()
     {
-        if (IsPlaying) yield break;
+        if (IsPlaying || Blocked) yield break;
 
         bool allowed = false;
         yield return DevicePermissions.Request(DevicePermissions.Kind.Camera, ok => allowed = ok);

@@ -50,6 +50,7 @@ public class SceneTests
     {
         EditorSceneManager.OpenScene(path);
         yield return new EnterPlayMode();
+        PhoneCamera.Blocked = true;
         for (int frame = 0; frame < 90; frame++) yield return null;
         yield return new ExitPlayMode();
     }

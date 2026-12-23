@@ -42,7 +42,8 @@ public class TutorialManagerQueue : MonoBehaviour
 
             // Wait until the targetObject is interacted with
             yield return new WaitUntil(() => 
-                arrow.gameObject.activeSelf && GlobalInteractionManager.WasInteracted(currentTutorial.data.targetObject)
+                GlobalInteractionManager.WasInteracted(currentTutorial.data.targetObject)
+                || !currentTutorial.data.activatedObject.activeInHierarchy // the player is already somewhere else
             );
 
             arrow.Hide();

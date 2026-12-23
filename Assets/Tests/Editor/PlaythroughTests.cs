@@ -50,6 +50,7 @@ public class PlaythroughTests
     {
         EditorSceneManager.OpenScene("Assets/Scenes/IN_GAME_SCENE.unity");
         yield return new EnterPlayMode();
+        PhoneCamera.Blocked = true;
         yield return null;
         yield return null;
 
@@ -97,6 +98,7 @@ public class PlaythroughTests
     {
         EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
         yield return new EnterPlayMode();
+        PhoneCamera.Blocked = true;
         yield return null;
         yield return null;
         Time.timeScale = 5f;

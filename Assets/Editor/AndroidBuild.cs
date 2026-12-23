@@ -1,0 +1,56 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+/// <summary>
+/// Builds the game for Android.
+/// Test APK:    -executeMethod AndroidBuild.TestApk
+/// Store AAB:   -executeMethod AndroidBuild.StoreBundle (needs a keystore set in Player Settings)
+/// </summary>
+public static class AndroidBuild
+{
+    [MenuItem("Tools/Rotterdam Quest/Build Test APK")]
+    public static void TestApk() => Build("Builds/RotterdamQuest-test.apk", false, BuildOptions.Development);
+
+    [MenuItem("Tools/Rotterdam Quest/Build Google Play Bundle")]
+    public static void StoreBundle() => Build("Builds/RotterdamQuest.aab", true, BuildOptions.None);
+
+    private static void Build(string output, bool bundle, BuildOptions options)
+    {
+        UseLocalTools();
+        // Google Play requires 64-bit code and API level 36.
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
+        EditorUserBuildSettings.buildAppBundle = bundle;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(output));
+        BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
+            locationPathName = output,
+            target = BuildTarget.Android,
+            options = options,
+        });
+
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new Exception($"The build failed with {report.summary.totalErrors} errors");
+        Debug.Log($"BUILD OK {output}: {new FileInfo(output).Length / 1048576} MB in {report.summary.totalTime:mm\\:ss}");
+    }
+
+    /// <summary>Uses the tools in ../AndroidTools when the Editor was installed without its own.</summary>
+    private static void UseLocalTools()
+    {
+        string tools = Path.GetFullPath(Path.Combine(Application.dataPath, "../../AndroidTools"));
+        if (!Directory.Exists(tools)) return;
+        UnityEditor.Android.AndroidExternalToolsSettings.sdkRootPath = Path.Combine(tools, "SDK");
+        UnityEditor.Android.AndroidExternalToolsSettings.ndkRootPath = Path.Combine(tools, "NDK");
+        string jdk = Environment.GetEnvironmentVariable("JAVA_HOME");
+        if (string.IsNullOrEmpty(jdk)) jdk = Directory.GetDirectories(@"C:\Program Files\Microsoft", "jdk-17*").FirstOrDefault();
+        if (!string.IsNullOrEmpty(jdk)) UnityEditor.Android.AndroidExternalToolsSettings.jdkRootPath = jdk.TrimEnd('\\', '/');
+    }
+}

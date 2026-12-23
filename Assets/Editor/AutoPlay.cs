@@ -1,0 +1,368 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+/// <summary>
+/// Plays the whole game by itself in the Game view, without the mouse and without sound, and saves a
+/// picture of every screen to Builds/AutoPlay. A button counts as pressed only if a finger could reach it.
+/// Unity.exe -executeMethod AutoPlay.Play
+/// </summary>
+[InitializeOnLoad]
+public static class AutoPlay
+{
+    private const string Key = "RotterdamQuest.AutoPlay";
+    private const string Folder = "Builds/AutoPlay";
+
+    private static readonly Stack<IEnumerator> Running = new Stack<IEnumerator>();
+    private static readonly List<string> Problems = new List<string>();
+    private static double _resumeAt;
+    private static int _picture;
+
+    static AutoPlay()
+    {
+        EditorApplication.playModeStateChanged += change =>
+        {
+            if (change != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Key, false)) return;
+            SessionState.SetBool(Key, false);
+            Begin();
+        };
+    }
+
+    [MenuItem("Tools/Rotterdam Quest/Play the Game Automatically")]
+    public static void Play() => Start("Assets/Scenes/WelcomeScreen.unity", false);
+
+    [MenuItem("Tools/Rotterdam Quest/Play Only the Battle Automatically")]
+    public static void PlayBattle() => Start("Assets/Scenes/AR/AR test.unity", true);
+
+    private static void Start(string scene, bool onlyBattle)
+    {
+        QuietTesting.Open();
+        UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scene);
+        SessionState.SetBool(Key + ".Battle", onlyBattle);
+        if (onlyBattle) GameProgress.SetItems(new[] { "potion", "shield", "sword" });
+        if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
+        Directory.CreateDirectory(Folder);
+        SessionState.SetBool(Key, true);
+        EditorApplication.EnterPlaymode();
+    }
+
+    private static void Begin()
+    {
+        Application.runInBackground = true;
+        PhoneCamera.Blocked = true; // do not switch on the webcam of the computer
+        bool onlyBattle = SessionState.GetBool(Key + ".Battle", false);
+        if (!onlyBattle) GameProgress.Reset();
+        Problems.Clear();
+        Running.Clear();
+        _picture = 0;
+        Application.logMessageReceived += OnLog;
+        Running.Push(onlyBattle ? OnlyBattle() : WholeGame());
+        EditorApplication.update += Step;
+    }
+
+    private static void OnLog(string message, string stack, LogType type)
+    {
+        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) Problem("console: " + message.Split('\n')[0]);
+    }
+
+    private static void Step()
+    {
+        if (!EditorApplication.isPlaying) { End(); return; }
+        if (EditorApplication.timeSinceStartup < _resumeAt) return;
+        try
+        {
+            if (Running.Count == 0) { End(); EditorApplication.ExitPlaymode(); return; }
+            IEnumerator top = Running.Peek();
+            if (!top.MoveNext()) Running.Pop();
+            else if (top.Current is IEnumerator inner) Running.Push(inner);
+            else if (top.Current is float seconds) _resumeAt = EditorApplication.timeSinceStartup + seconds;
+        }
+        catch (Exception e)
+        {
+            Problem("stopped: " + e.Message);
+            Running.Clear();
+        }
+    }
+
+    private static void End()
+    {
+        EditorApplication.update -= Step;
+        Application.logMessageReceived -= OnLog;
+        File.WriteAllLines(Folder + "/report.txt", Problems.Count == 0 ? new[] { "No problems" } : Problems.Distinct().ToArray());
+        Debug.Log($"AUTOPLAY finished: {_picture} pictures, {Problems.Distinct().Count()} problems");
+    }
+
+    private static void Problem(string text) => Problems.Add($"[{SceneManager.GetActiveScene().name}, picture {_picture}] {text}");
+
+    private static IEnumerator WholeGame()
+    {
+        yield return 1f;
+        yield return Picture("welcome");
+        yield return Press("SettingsButton");
+        yield return Picture("settings");
+        yield return Press("SettingsButton");
+        yield return Press("Button"); // START
+        yield return WaitFor("IN_GAME_INTRO");
+
+        for (int page = 0; page < 25 && SceneManager.GetActiveScene().name == "IN_GAME_INTRO"; page++)
+        {
+            yield return Picture("intro");
+            string next = Reachable("RightButton", ">", "'>'", "rightButton", "Right");
+            Button forward = next != null ? FindButton(next) : Object.FindAnyObjectByType<ImageSwitcherManager>()?.rightButton;
+            if (forward != null && forward.isActiveAndEnabled) yield return Press(forward);
+            else
+            {
+                Button map = Buttons().FirstOrDefault(b => Calls(b, "LoadScene"));
+                if (map == null) { Problem("no way out of the intro"); SceneManager.LoadScene("IN_GAME_SCENE"); }
+                else yield return Press(map);
+                yield return 1f;
+            }
+        }
+        yield return WaitFor("IN_GAME_SCENE");
+        yield return Quest();
+        yield return WaitFor("IN_GAME_BEFORE_BATTLE");
+        yield return BeforeBattle();
+        yield return WaitFor("AR test");
+        yield return Battle();
+        yield return WaitFor("EPILOGUE");
+        for (int page = 0; page < 15 && SceneManager.GetActiveScene().name == "EPILOGUE"; page++)
+        {
+            yield return Picture("epilogue");
+            yield return NextImageOrScene();
+        }
+        yield return WaitFor("WelcomeScreen");
+        yield return Picture("back at the start");
+    }
+
+    private static IEnumerator OnlyBattle()
+    {
+        yield return 1f;
+        yield return Battle();
+        yield return WaitFor("EPILOGUE");
+        yield return Picture("epilogue");
+    }
+
+    private static IEnumerator Quest()
+    {
+        yield return 1f;
+        var sequence = Object.FindAnyObjectByType<SequenceManager>();
+        int guard = 0;
+        while (sequence != null && guard++ < 160)
+        {
+            int step = sequence.getIndex();
+            GameObject panel = sequence.GameObjectElement[step];
+            // Walk to where the documents say this step ends.
+            if (QuestRoute.EndOf(step) is Vector2 place) PlayerLocation.Simulated = place;
+            yield return 0.4f;
+            if (sequence == null) yield break;
+            yield return Picture($"step {step} {panel.name}");
+
+            if (panel.GetComponent<CameraPanelManager>() is CameraPanelManager camera)
+            {
+                camera.onCaptureImage.Invoke(); // as if a photo was taken
+                yield return 1.5f;
+                yield return Picture($"step {step} after photo");
+            }
+
+            // Do what the hand of the tutorial asks for.
+            foreach (GameObject wanted in GlobalInteractionManager.Waiting.ToList())
+            {
+                Button asked = wanted.GetComponent<Button>();
+                if (asked != null && asked.isActiveAndEnabled)
+                {
+                    yield return Press(asked);
+                    yield return Picture($"step {step} tutorial {wanted.name}");
+                    yield return Press(Buttons().FirstOrDefault(b => b.name == "BackButton" && CanTouch(b)) ?? asked); // close it again
+                }
+                GlobalInteractionManager.Touch(wanted);
+                yield return 0.5f;
+            }
+
+            string before = State(sequence);
+            foreach (string name in new[] { "Locate", "Claim", "FulFil", "Fulfil", "NO", "YES", "1", ">", "'>'" })
+            {
+                Button button = Buttons().FirstOrDefault(b => b.name == name && b.GetComponentInParent<DeveloperOnly>() == null
+                    && (name == ">" || name == "'>'" || b.transform.IsChildOf(panel.transform))
+                    && (name != "NO" || panel.GetComponent<CameraPanelManager>() != null)); // no more photos
+                if (button == null || !CanTouch(button)) continue;
+                yield return Press(button);
+                break;
+            }
+            yield return 0.3f;
+            if (sequence == null) yield break;
+            if (State(sequence) != before) continue;
+            Problem($"step {step} {panel.name}: no reachable button moves the game on; visible: "
+                + string.Join(", ", Buttons().Where(CanTouch).Select(b => b.name)));
+            sequence.GoForward();
+        }
+    }
+
+    private static string State(SequenceManager sequence) =>
+        sequence.getIndex() + ":" + string.Join(",", Buttons().Select(b => b.GetEntityId().ToString()));
+
+    private static IEnumerator BeforeBattle()
+    {
+        for (int page = 0; page < 12 && SceneManager.GetActiveScene().name == "IN_GAME_BEFORE_BATTLE"; page++)
+        {
+            yield return Picture("before battle");
+            Button skip = Buttons().FirstOrDefault(b => Calls(b, "LoadScene", "AR test"));
+            if (skip != null && CanTouch(skip)) yield return Press(skip);
+            else yield return NextImageOrScene();
+            yield return 0.5f;
+        }
+    }
+
+    private static IEnumerator Battle()
+    {
+        yield return 1.5f;
+        yield return Picture("battle placement");
+        yield return Press("TogglePrefab");
+        yield return 2f;
+        yield return Picture("battle started");
+        yield return Press("InventoryButton");
+        yield return Picture("battle inventory");
+        var items = Object.FindObjectsByType<InventoryItem>();
+        if (items.Length == 0) Problem("the inventory is empty in the battle");
+        foreach (string wanted in new[] { "sword", "shield" })
+        {
+            InventoryItem item = items.FirstOrDefault(i => i.item != null && i.item.itemName == wanted);
+            if (item == null) Problem("no " + wanted + " in the battle");
+            else item.Use();
+        }
+        yield return 0.6f;
+        yield return Picture("battle equipped");
+
+        yield return Press("InventoryButtonInside"); // close the bag
+        var enemy = Object.FindAnyObjectByType<PlatformInputHandler>();
+        var animator = enemy.GetComponent<Animator>();
+        var health = Object.FindObjectsByType<HearthHealthManager>().First(h => h.name == "EnemyManagerBar");
+        var own = Object.FindObjectsByType<HearthHealthManager>().First(h => h.name == "PlayerManagerBar");
+        double started = EditorApplication.timeSinceStartup, end = started + 150;
+        bool pictured = false;
+        int blocks = 0;
+        while (enemy != null && health != null && health.currentHealth > 0 && EditorApplication.timeSinceStartup < end)
+        {
+            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+            float moment = state.normalizedTime % 1f;
+            Button shield = FindButton("Shield");
+            if (state.IsName("atack") && moment > 0.35f && moment < 0.5f && shield != null && shield.GetComponent<ObjectToggle>().isHidden)
+            {
+                yield return Press(shield);
+                blocks++;
+                if (blocks == 1) yield return Picture("battle shield up");
+            }
+            else if (enemy.EnemycanBeAttacked)
+            {
+                if (!pictured) { pictured = true; yield return Picture("battle enemy dazed"); }
+                if (enemy != null) enemy.SendMessage("OnInteraction");
+                yield return 0.6f;
+            }
+            else if (!HandleDaze.instance.isDazed && !state.IsName("atack"))
+            {
+                Button magic = Buttons().FirstOrDefault(b => b.name.StartsWith("EffectButton") && b.interactable);
+                if (magic != null) yield return Press(magic);
+                else if (!Buttons().Any(b => b.name.StartsWith("EffectButton")) && FindButton("CameraButton") != null)
+                {
+                    yield return Press("CameraButton"); // the spells are behind it
+                    yield return Picture("battle spells");
+                }
+            }
+            yield return 0.05f;
+        }
+        Debug.Log($"AUTOPLAY battle: {EditorApplication.timeSinceStartup - started:F0} s, {blocks} blocks, player health {(own != null ? own.currentHealth : 0)}");
+        if (enemy == null) Problem("the robot lost the battle");
+        if (health != null && health.currentHealth > 0) Problem("the enemy could not be defeated in 150 seconds");
+        yield return Picture("battle won");
+    }
+
+    private static IEnumerator NextImageOrScene()
+    {
+        var images = Object.FindAnyObjectByType<ImageSwitcherManager>();
+        if (images != null && images.rightButton != null && images.rightButton.isActiveAndEnabled) { yield return Press(images.rightButton); yield break; }
+        Button leave = Buttons().FirstOrDefault(b => Calls(b, "LoadScene"));
+        if (leave != null) yield return Press(leave);
+        else { Problem("no button leads on"); yield return 1f; }
+        yield return 1f;
+    }
+
+    private static IEnumerable<Button> Buttons() =>
+        Object.FindObjectsByType<Button>().Where(b => b.isActiveAndEnabled);
+
+    private static Button FindButton(string name) => Buttons().FirstOrDefault(b => b.name == name);
+
+    private static string Reachable(params string[] names) => names.FirstOrDefault(n => FindButton(n) is Button b && CanTouch(b));
+
+    private static bool Calls(Button button, string method, string argument = null)
+    {
+        SerializedProperty calls = new SerializedObject(button).FindProperty("m_OnClick.m_PersistentCalls.m_Calls");
+        for (int i = 0; i < calls.arraySize; i++)
+        {
+            SerializedProperty call = calls.GetArrayElementAtIndex(i);
+            if (call.FindPropertyRelative("m_MethodName").stringValue == method && (argument == null
+                || call.FindPropertyRelative("m_Arguments.m_StringArgument").stringValue == argument)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>True when nothing covers the middle of the button and it is on the screen.</summary>
+    private static bool CanTouch(Button button) => TopObject(button, out GameObject top) && top.transform.IsChildOf(button.transform);
+
+    private static bool TopObject(Button button, out GameObject top)
+    {
+        top = null;
+        if (EventSystem.current == null) return false;
+        var rect = (RectTransform)button.transform;
+        Canvas canvas = button.GetComponentInParent<Canvas>().rootCanvas;
+        Vector2 point = RectTransformUtility.WorldToScreenPoint(
+            canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera, rect.TransformPoint(rect.rect.center));
+        // The shield waits half outside the screen: aim at the part a finger can reach.
+        var corners = new Vector3[4];
+        rect.GetWorldCorners(corners);
+        Vector2 min = corners.Aggregate((x, y) => Vector3.Min(x, y)), max = corners.Aggregate((x, y) => Vector3.Max(x, y));
+        if (canvas.renderMode == RenderMode.ScreenSpaceOverlay && max.x > 0 && max.y > 0 && min.x < Screen.width && min.y < Screen.height)
+            point = (Vector2.Max(min, Vector2.zero) + Vector2.Min(max, new Vector2(Screen.width, Screen.height))) / 2;
+        var hits = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
+        if (hits.Count == 0) return false;
+        top = hits[0].gameObject;
+        return true;
+    }
+
+    private static IEnumerator Press(string name)
+    {
+        Button button = FindButton(name);
+        if (button == null) { Problem($"button '{name}' is not on the screen"); yield break; }
+        yield return Press(button);
+    }
+
+    private static IEnumerator Press(Button button)
+    {
+        if (!TopObject(button, out GameObject top)) Problem($"button '{button.name}' is outside the screen");
+        else if (!top.transform.IsChildOf(button.transform)) Problem($"button '{button.name}' is covered by '{top.name}'");
+        ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+        yield return 0.45f;
+    }
+
+    private static IEnumerator WaitFor(string scene)
+    {
+        double end = EditorApplication.timeSinceStartup + 40;
+        while (SceneManager.GetActiveScene().name != scene && EditorApplication.timeSinceStartup < end) yield return 0.2f;
+        if (SceneManager.GetActiveScene().name != scene) throw new Exception($"expected {scene} but the game is in {SceneManager.GetActiveScene().name}");
+        yield return 0.8f;
+    }
+
+    private static IEnumerator Picture(string name)
+    {
+        string safe = string.Concat(name.Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '_')).Trim().Replace(' ', '_');
+        ScreenCapture.CaptureScreenshot($"{Folder}/{++_picture:000}_{safe}.png");
+        yield return 0.35f;
+    }
+}

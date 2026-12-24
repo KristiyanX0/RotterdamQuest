@@ -40,6 +40,17 @@ public static class AndroidBuild
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
     }
 
+    /// <summary>The game shows the same text that is published on the web page.</summary>
+    [MenuItem("Tools/Rotterdam Quest/Copy the Privacy Policy into the Game")]
+    public static void CopyPrivacyPolicy()
+    {
+        string policy = File.ReadAllText("Store/privacy-policy.md");
+        if (policy.Contains("[CONTACT E-MAIL]")) Debug.LogWarning("Store/privacy-policy.md has no contact e-mail yet. Google Play will refuse it.");
+        Directory.CreateDirectory("Assets/Resources");
+        File.WriteAllText("Assets/Resources/privacy-policy.txt", policy);
+        AssetDatabase.ImportAsset("Assets/Resources/privacy-policy.txt");
+    }
+
     /// <summary>
     /// The privacy policy promises that nothing is collected. Reading the report of an earlier crash,
     /// which is a part of the same service, also crashed the game while it started.
@@ -56,6 +67,7 @@ public static class AndroidBuild
         UseLocalTools();
         UseStoreCode();
         SendNothingToUnity();
+        CopyPrivacyPolicy();
         if (quick)
         {
             // Mono runs only as 32-bit code on Android.

@@ -33,6 +33,12 @@ public class BackButton : MonoBehaviour
             return;
         }
 
+        if (PrivacyPage.IsOpen)
+        {
+            PrivacyPage.Close();
+            return;
+        }
+
         foreach (string page in Pages)
         {
             GameObject open = GameObject.Find(page);

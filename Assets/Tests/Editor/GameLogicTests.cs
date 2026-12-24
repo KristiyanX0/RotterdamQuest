@@ -174,6 +174,25 @@ public class GameLogicTests
         }
     }
 
+    [Test]
+    public void TheGameShowsThePublishedPrivacyPolicy()
+    {
+        string published = System.IO.File.ReadAllText("Store/privacy-policy.md").Replace("\r", "");
+        Assert.AreEqual(published, Resources.Load<TextAsset>("privacy-policy").text.Replace("\r", ""),
+            "run Tools > Rotterdam Quest > Copy the Privacy Policy into the Game");
+        string shown = PrivacyPage.ToRichText(published);
+        StringAssert.DoesNotContain("**", shown);
+        StringAssert.DoesNotContain("|", shown);
+        StringAssert.DoesNotContain("](", shown);
+    }
+
+    [TestCase(0.7f, 0f, true)]
+    [TestCase(0.3f, 0f, false)]
+    [TestCase(0.2f, 3f, true)]
+    [TestCase(0.9f, -3f, false)]
+    public void PulledCompassGoesToTheRightPlace(float shown, float speed, bool open) =>
+        Assert.AreEqual(open, CompassToggle.StaysOpen(shown, speed));
+
     [TestCase(3f, "10 m")]
     [TestCase(234f, "230 m")]
     [TestCase(1540f, "1.5 km")]

@@ -9,7 +9,6 @@ using UnityEngine.UI;
 public class PrivacyNotice : MonoBehaviour
 {
     private const string Key = "notice.seen";
-    private const string GooglePolicy = "https://policies.google.com/privacy";
 
     [SerializeField] private RectTransform canvas; // of the start screen
 
@@ -36,10 +35,10 @@ public class PrivacyNotice : MonoBehaviour
             "The final battle runs on Google Play Services for AR (ARCore), which is provided by Google " +
             "and governed by the Google Privacy Policy.",
             "I understand", () => Seen = true,
-            "Google Privacy Policy", () =>
+            "Privacy policy", () =>
             {
                 Seen = true;
-                Application.OpenURL(GooglePolicy);
+                PrivacyPage.Show();
             });
     }
 

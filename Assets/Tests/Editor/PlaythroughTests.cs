@@ -248,6 +248,12 @@ public class PlaythroughTests
         Assert.IsTrue(VibrationSwitch.IsOn);
         Assert.AreEqual("VIBRATION: ON", Find<Button>("Vibration").GetComponentInChildren<TMPro.TMP_Text>().text);
 
+        PrivacyPage.Show();
+        yield return null;
+        Assert.IsTrue(PrivacyPage.IsOpen);
+        BackButton.GoBack();
+        Assert.IsFalse(PrivacyPage.IsOpen, "back closes the privacy policy");
+
         Assert.IsNotNull(Object.FindAnyObjectByType<VibrationSwitch>());
         BackButton.GoBack();
         Assert.IsNull(Object.FindAnyObjectByType<VibrationSwitch>(), "back closes the settings");

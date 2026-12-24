@@ -82,7 +82,15 @@ public class ARPrefabPlacer : MonoBehaviour
         yield return new WaitForSecondsRealtime(3f);
         while (!Application.isFocused) yield return null; // the system dialog is still open
         yield return new WaitForSecondsRealtime(1f);
-        if (toldAboutCamera || DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield break;
+        if (DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield break;
+
+        // Without the camera AR only logs an error in every frame. The battle is loaded again when it is allowed.
+        var session = FindAnyObjectByType<ARSession>();
+        if (session != null) session.enabled = false;
+        var cameraManager = arCamera.GetComponent<ARCameraManager>();
+        if (cameraManager != null) cameraManager.enabled = false;
+
+        if (toldAboutCamera) yield break;
         toldAboutCamera = true; // not again after every lost battle
 
         GameDialog.Show("The camera is closed",

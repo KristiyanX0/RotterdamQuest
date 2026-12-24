@@ -19,7 +19,7 @@ public class PlatformInputHandler : MonoBehaviour
     private const float SecondsOfImpact = 0.2f;
 
     private static readonly int AttackTrigger = Animator.StringToHash("attack");
-    private static readonly int DefeatedTrigger = Animator.StringToHash("defeated");
+    private static readonly int DisappearState = Animator.StringToHash("disappear");
     private static readonly int DazedFlag = Animator.StringToHash("Dazed");
     private static readonly int LeaveTrigger = Animator.StringToHash("leave");
 
@@ -39,6 +39,7 @@ public class PlatformInputHandler : MonoBehaviour
     private int hitsWhileDazed;
     private float nextAttackTime;
     private float nextHealTime;
+    private bool leaving;
 
     /// <summary>He opens his mouth: the moment to raise the shield.</summary>
     public static event Action Attacking;
@@ -64,6 +65,8 @@ public class PlatformInputHandler : MonoBehaviour
 
     private void Update()
     {
+        // The animator is off for a moment while the last hit is shown.
+        if (enemyHealth.IsEmpty && animator.enabled) Leave();
         if (BattleIsOver) return;
 
         if (TryGetTouch(out Vector2 position) && !IsOverButton(position) && IsOverEnemy(position)) OnInteraction();
@@ -145,6 +148,16 @@ public class PlatformInputHandler : MonoBehaviour
         animator.enabled = true;
     }
 
+    // At once: without hearts he must not start another spell.
+    private void Leave()
+    {
+        if (leaving) return;
+        leaving = true;
+        animator.ResetTrigger(AttackTrigger);
+        animator.CrossFadeInFixedTime(DisappearState, 0.25f);
+        cloudAnimator.SetTrigger(LeaveTrigger);
+    }
+
     private void GetDazed() => animator.SetBool(DazedFlag, true);
 
     private IEnumerator WakeUp()
@@ -172,12 +185,8 @@ public class PlatformInputHandler : MonoBehaviour
         if (!BattleIsOver) playerHealth.TakeDamage(EnemyhealthSerializableConst.singleHit);
     }
 
-    public void leaveTheScene()
-    {
-        if (!enemyHealth.IsEmpty) return;
-        cloudAnimator.SetTrigger(LeaveTrigger);
-        animator.SetTrigger(DefeatedTrigger);
-    }
+    // The idle animation still calls it. Update does not wait for that animation any more.
+    public void leaveTheScene() { }
 
     public void OnDefeatedAnimationComplete()
     {

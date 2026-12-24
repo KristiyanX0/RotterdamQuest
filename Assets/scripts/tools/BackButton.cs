@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// The back button (or gesture) of the phone: closes what is open, and asks before leaving the game.
@@ -44,6 +45,13 @@ public class BackButton : MonoBehaviour
         if (sideQuests != null && sideQuests.IsListOpen)
         {
             sideQuests.CloseList();
+            return;
+        }
+
+        // The gear closes the settings and changes its own picture.
+        if (FindAnyObjectByType<VibrationSwitch>() != null && GameObject.Find("SettingsButton") is GameObject gear)
+        {
+            gear.GetComponent<Button>().onClick.Invoke();
             return;
         }
 

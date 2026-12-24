@@ -170,7 +170,9 @@ public class PlaythroughTests
         Assert.IsTrue(battle.IsOver);
         player.TakeDamage(1000);
         Assert.IsFalse(GameDialog.IsOpen, "the winner must not lose afterwards");
+        float defeated = Time.time;
         yield return WaitForScene("EPILOGUE", 40);
+        Assert.Less(Time.time - defeated, 5f, "he must leave at once, not after another spell");
         Assert.IsFalse(GameProgress.HasStarted, "a finished game starts from the beginning");
 
         Time.timeScale = 1f;
@@ -215,6 +217,12 @@ public class PlaythroughTests
         Assert.IsTrue(Most_HapticFeedback.HapticsEnabled);
         Assert.IsTrue(VibrationSwitch.IsOn);
         Assert.AreEqual("VIBRATION: ON", Find<Button>("Vibration").GetComponentInChildren<TMPro.TMP_Text>().text);
+
+        Assert.IsNotNull(Object.FindAnyObjectByType<VibrationSwitch>());
+        BackButton.GoBack();
+        Assert.IsNull(Object.FindAnyObjectByType<VibrationSwitch>(), "back closes the settings");
+        Assert.IsFalse(GameDialog.IsOpen, "back must not ask while it closes the settings");
+        Press("SettingsButton");
 
         Press("Credits");
         yield return null;

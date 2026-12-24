@@ -157,6 +157,36 @@ public class GameLogicTests
     }
 
     [Test]
+    public void RouteFillsOnTheWay()
+    {
+        Assert.AreEqual(0f, QuestRoute.Walked(0, QuestRoute.EndOf(4)), "nothing before Santa");
+        Assert.AreEqual(1f, QuestRoute.Walked(16, null), 0.001f, "the Alley ends the first line");
+        Assert.AreEqual(2f, QuestRoute.Walked(23, null), 0.001f, "the Ladder ends the second");
+        Assert.AreEqual(3f, QuestRoute.Walked(27, null), 0.001f, "the Iron Dragon ends the third");
+        Assert.AreEqual(4f, QuestRoute.Walked(35, null), 0.001f, "the Egg ends the route");
+        Vector2 half = (QuestRoute.EndOf(15).Value + QuestRoute.EndOf(22).Value) / 2f;
+        Assert.AreEqual(1.5f, QuestRoute.Walked(17, half), 0.01f, "half of the way to the Ladder");
+        Assert.AreEqual(1f, QuestRoute.Walked(17, new Vector2(4.48f, 51.99f)), 0.001f, "far away does not count");
+        for (int step = 1; step < 36; step++)
+        {
+            Assert.GreaterOrEqual(QuestRoute.Walked(step, null), QuestRoute.Walked(step - 1, null), "step " + step);
+            Assert.GreaterOrEqual(QuestRoute.WalkedAtMost(step), QuestRoute.Walked(step, null), "step " + step);
+        }
+    }
+
+    [TestCase(3f, "10 m")]
+    [TestCase(234f, "230 m")]
+    [TestCase(1540f, "1.5 km")]
+    public void DistanceIsEasyToRead(float meters, string text) => Assert.AreEqual(text, MarkerImage.DistanceText(meters));
+
+    [TestCase(0.5f, 0)]
+    [TestCase(1.25f, 1)]
+    [TestCase(2f, 2)]
+    [TestCase(9f, 2)]
+    public void DiamondGrowsWithTheZoom(float zoom, int sprite) =>
+        Assert.AreEqual(sprite, MarkerImage.SpriteIndex(zoom, 0.5f, 2f, 3));
+
+    [Test]
     public void GoogleMapsLinkWorksInBulgarian()
     {
         CultureInfo old = Thread.CurrentThread.CurrentCulture;

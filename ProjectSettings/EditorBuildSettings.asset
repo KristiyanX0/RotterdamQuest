@@ -30,10 +30,6 @@ EditorBuildSettings:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 9ca5291cab74fe5a9885b6e83a76cb13, type: 2}
     UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 46c26b6b336f7c467800e46acfd208cf, type: 2}
     UnityEditor.XR.VisionOS.VisionOSSettings: {fileID: 11400000, guid: 9635834737bd8d320807a8c0efe89a69, type: 2}
-    com.unity.adaptiveperformance.google.android.provider_settings: {fileID: 11400000, guid: 940d4e6c4e73f646fb201433ad18b3f6, type: 2}
-    com.unity.adaptiveperformance.loader_settings: {fileID: 11400000, guid: 5109a6147ccdfb6e1b67629b40a43bae, type: 2}
-    com.unity.adaptiveperformance.samsung.android.provider_settings: {fileID: 11400000, guid: e2a372daf680758468e064750949ee9c, type: 2}
-    com.unity.adaptiveperformance.simulator.provider_settings: {fileID: 11400000, guid: b2d9d888fb0d7945ca5a68e69359ac93, type: 2}
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: a0ebc5d603d7d63f3b09445ceb4f3fd0, type: 2}
     com.unity.xr.magicleap.magic_leap_settings: {fileID: 11400000, guid: 18455b6690b118fef9feaa3bb81aa681, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 2025dc3fa9cce9370a632403f7cae42b, type: 2}

@@ -15,16 +15,29 @@ public class InventoryUI : MonoBehaviour
     /// <summary>Shows exactly the given items.</summary>
     public void SyncInventory(List<Item> items)
     {
-        for (int i = contentPanel.childCount - 1; i >= 0; i--)
-        {
-            Transform slot = contentPanel.GetChild(i);
-            slot.SetParent(null, false); // Destroy waits for the end of the frame, but the count must be right now
-            Destroy(slot.gameObject);
-        }
-
+        for (int i = contentPanel.childCount - 1; i >= 0; i--) RemoveSlot(contentPanel.GetChild(i));
         foreach (Item item in items) AddSlot(item);
-
         RefreshLayout();
+        ShowCount();
+    }
+
+    /// <summary>Takes an item out of the open bag. The saved items do not change, a new try of the battle has them again.</summary>
+    public void Remove(InventoryItem item)
+    {
+        Transform slot = item.transform;
+        while (slot.parent != contentPanel) slot = slot.parent;
+        RemoveSlot(slot);
+        ShowCount();
+    }
+
+    private static void RemoveSlot(Transform slot)
+    {
+        slot.SetParent(null, false); // Destroy waits for the end of the frame, but the count must be right now
+        Destroy(slot.gameObject);
+    }
+
+    private void ShowCount()
+    {
         text.text = contentPanel.childCount + (contentPanel.childCount == 1 ? " ITEM" : " ITEMS");
     }
 

@@ -25,7 +25,9 @@ public class ARPrefabPlacer : MonoBehaviour
 
     void Start() 
     {
-        StartCoroutine(CheckCameraAccess());
+        // Google no longer has AR for 32-bit games: starting it closes the quick test build.
+        if (Application.platform == RuntimePlatform.Android && System.IntPtr.Size == 4) StopAR();
+        else StartCoroutine(CheckCameraAccess());
         arCamera.backgroundColor = NightSky; // seen only when the camera is closed
         Screen.sleepTimeout = SleepTimeout.NeverSleep; // the player looks around without touching the screen
         placementIndicator.SetActive(true);
@@ -85,10 +87,7 @@ public class ARPrefabPlacer : MonoBehaviour
         if (DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield break;
 
         // Without the camera AR only logs an error in every frame. The battle is loaded again when it is allowed.
-        var session = FindAnyObjectByType<ARSession>();
-        if (session != null) session.enabled = false;
-        var cameraManager = arCamera.GetComponent<ARCameraManager>();
-        if (cameraManager != null) cameraManager.enabled = false;
+        StopAR();
 
         if (toldAboutCamera) yield break;
         toldAboutCamera = true; // not again after every lost battle
@@ -98,6 +97,14 @@ public class ARPrefabPlacer : MonoBehaviour
             "Open settings", DevicePermissions.OpenAppSettings,
             "Fight without it", null,
             () => DevicePermissions.Has(DevicePermissions.Kind.Camera), ReloadBattle);
+    }
+
+    private void StopAR()
+    {
+        var session = FindAnyObjectByType<ARSession>();
+        if (session != null) session.enabled = false;
+        var cameraManager = arCamera.GetComponent<ARCameraManager>();
+        if (cameraManager != null) cameraManager.enabled = false;
     }
 
     private static void ReloadBattle() => SceneFade.Load(SceneManager.GetActiveScene().name);

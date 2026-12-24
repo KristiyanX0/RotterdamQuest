@@ -7,7 +7,8 @@ public class Weapon : Item
 
     public override bool Use()
     {
-        if (BattleManager.Instance != null) BattleManager.Instance.EquipWeapon(this);
-        return false;
+        if (BattleManager.Instance == null) return false;
+        BattleManager.Instance.EquipWeapon(this);
+        return true; // it is in the hand now
     }
 }

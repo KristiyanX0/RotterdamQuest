@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -19,6 +20,12 @@ public class CameraPanelManager : MonoBehaviour
 
     private PhoneCamera phoneCamera;
     private bool isCapturing;
+    private PhotoPreview preview;
+
+    // The question after the photo: small, low and see-through, so that the photo stays visible.
+    private const float QuestionScale = 0.72f;
+    private const float QuestionHeight = 0.13f; // of the screen
+    private const float QuestionOpacity = 0.55f;
 
     // The panel is opened and closed many times, and only one screen can hold the camera.
     void OnEnable() => StartCamera();
@@ -26,6 +33,7 @@ public class CameraPanelManager : MonoBehaviour
     void OnDisable()
     {
         StopCamera();
+        ClosePreview();
         isCapturing = false;
     }
 
@@ -60,7 +68,8 @@ public class CameraPanelManager : MonoBehaviour
         if (useEffect) cameraEffects.EnableEffect(true);
 
         var hidden = new List<GameObject>();
-        foreach (GameObject element in elementsToHideOnCapture)
+        // The settings come from the first scene, so the button of this scene in the list is not the visible one.
+        foreach (GameObject element in elementsToHideOnCapture.Append(GameObject.Find("SettingsButton")))
         {
             if (element == null || !element.activeSelf) continue;
             element.SetActive(false);
@@ -72,12 +81,39 @@ public class CameraPanelManager : MonoBehaviour
 
         Texture2D screenShot = ScreenCapture.CaptureScreenshotAsTexture();
         galleryService.GetComponent<GalleryService>().saveImage(screenShot);
+        ShowPreview(screenShot);
 
         if (useEffect) cameraEffects.EnableEffect(effectWasEnabled);
         hidden.ForEach(element => element.SetActive(true));
 
         isCapturing = false;
         onCaptureImage.Invoke();
+    }
+
+    private void ShowPreview(Texture2D photo)
+    {
+        ClosePreview();
+        preview = PhotoPreview.Show(transform, photo);
+
+        var question = transform.Find("AnotherOne") as RectTransform;
+        if (question == null) return;
+        question.SetAsLastSibling(); // in front of the photo
+        var background = (RectTransform)question.Find("Image");
+        background.GetComponent<Image>().color = new Color(0f, 0.08f, 0.14f, QuestionOpacity);
+        question.localScale = Vector3.one * QuestionScale;
+        float middle = background.anchoredPosition.y * question.lossyScale.y; // the box is not in the middle of its parent
+        question.position = new Vector3(Screen.width / 2f, Screen.height * QuestionHeight - middle, question.position.z);
+
+        // One more photo: back to the live camera. "No" closes the whole page.
+        Button again = question.Find("Buttons/YES").GetComponent<Button>();
+        again.onClick.RemoveListener(ClosePreview);
+        again.onClick.AddListener(ClosePreview);
+    }
+
+    private void ClosePreview()
+    {
+        if (preview != null) preview.Close();
+        preview = null;
     }
 
     public void ToggleEffect()

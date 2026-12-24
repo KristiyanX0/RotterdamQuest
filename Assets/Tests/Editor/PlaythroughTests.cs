@@ -83,6 +83,35 @@ public class PlaythroughTests
         CollectionAssert.AreEqual(new[] { "sword" }, InventoryManager.instance.inventoryData.inventory.Select(i => i.itemName));
         Assert.AreEqual(1, Object.FindObjectsByType<MapMarker>(FindObjectsInactive.Include).Length);
 
+        // The diamond shows the name of the place first, and the way to it second.
+        MarkerImage diamond = Object.FindObjectsByType<MarkerImage>(FindObjectsInactive.Include)[0];
+        diamond.GetComponent<Button>().onClick.Invoke();
+        Assert.IsTrue(diamond.IsOpen);
+        Assert.AreEqual("Caf\u00e9 Stalles", diamond.GetComponentInChildren<TMPro.TMP_Text>().text);
+        diamond.GetComponent<Button>().onClick.Invoke();
+        Assert.IsFalse(diamond.IsOpen);
+        Assert.IsTrue(GameDialog.IsOpen);
+        Press("Back to the map");
+        yield return null;
+
+        // The things in the bag are for the battle.
+        InventoryItem inBag = Object.FindObjectsByType<InventoryItem>(FindObjectsInactive.Include)[0];
+        inBag.GetComponentInParent<Button>(true).onClick.Invoke();
+        Assert.IsTrue(GameDialog.IsOpen, "the player must hear why nothing happens");
+        yield return null;
+        Assert.IsTrue(inBag != null, "and the item must stay in the bag");
+        Press("Back to the map");
+        yield return null;
+
+        // A photo stays on the screen until it is closed, and then frees its memory.
+        var photo = new Texture2D(108, 240);
+        PhotoPreview preview = PhotoPreview.Show(Object.FindAnyObjectByType<Canvas>().transform, photo);
+        yield return null;
+        Assert.IsTrue(photo != null);
+        preview.Close();
+        yield return null;
+        Assert.IsTrue(photo == null, "the photo must not stay in the memory");
+
         // To the end, which leads to the battle.
         while (sequence.getIndex() < last)
         {
@@ -171,8 +200,9 @@ public class PlaythroughTests
         player.TakeDamage(1000);
         Assert.IsFalse(GameDialog.IsOpen, "the winner must not lose afterwards");
         float defeated = Time.time;
+        while (!SceneFade.IsVisible && Time.time - defeated < 20f) yield return null;
+        Assert.Less(Time.time - defeated, 4f, "he must leave at once, not after another spell");
         yield return WaitForScene("EPILOGUE", 40);
-        Assert.Less(Time.time - defeated, 5f, "he must leave at once, not after another spell");
         Assert.IsFalse(GameProgress.HasStarted, "a finished game starts from the beginning");
 
         Time.timeScale = 1f;

@@ -7,7 +7,8 @@ public class Shield : Item
 
     public override bool Use()
     {
-        if (BattleManager.Instance != null) BattleManager.Instance.EquipShield(this);
-        return false;
+        if (BattleManager.Instance == null) return false;
+        BattleManager.Instance.EquipShield(this);
+        return true; // it is in the hand now
     }
 }

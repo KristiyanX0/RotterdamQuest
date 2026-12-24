@@ -40,10 +40,22 @@ public static class AndroidBuild
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
     }
 
+    /// <summary>
+    /// The privacy policy promises that nothing is collected. Reading the report of an earlier crash,
+    /// which is a part of the same service, also crashed the game while it started.
+    /// </summary>
+    private static void SendNothingToUnity()
+    {
+        Debug.Log("Engine diagnostics were " + (UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings.enabled ? "on" : "off"));
+        UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings.enabled = false;
+        if (UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings.enabled) throw new Exception("The engine diagnostics could not be switched off");
+    }
+
     private static void Build(string output, bool bundle, BuildOptions options, bool quick = false)
     {
         UseLocalTools();
         UseStoreCode();
+        SendNothingToUnity();
         if (quick)
         {
             // Mono runs only as 32-bit code on Android.

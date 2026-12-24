@@ -1,105 +1,115 @@
+using System.Collections.Generic;
+using RotterdamQuestGameUtils;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections.Generic;
-// NOT WORKING YET
+
+/// <summary>
+/// The diamond of a discovered place. The first touch opens a sign with the name of the place,
+/// the second one tells how far it is and offers the way to it.
+/// </summary>
+[RequireComponent(typeof(Image), typeof(Button))]
 public class MarkerImage : MonoBehaviour
 {
-    private Image markerImage; // Assign this in the Inspector
-    public List<Sprite> markerSprites; // Assign your different marker sprites in the Inspector
+    private static readonly Vector2 ClosedSize = new Vector2(146, 106);
+    private static readonly Vector2 OpenSize = new Vector2(568, 106);
+    private static readonly Rect NameArea = new Rect(20, 8, 456, 90); // the sign has its diamond on the right
+
+    public List<Sprite> markerSprites; // from the smallest zoom to the biggest
     public Sprite openedMarkerSprite;
-    public bool opened = false;
-    private DynamicMapController dynamicMapController; // Assign your DynamicMapController in the Inspector
 
-    public float minZoom;
-    public float maxZoom;
-    public float currentZoom;
+    /// <summary>What was discovered here.</summary>
+    public SideQRewardData Place { get; set; }
 
-    void Start()
+    public bool IsOpen { get; private set; }
+
+    private static MarkerImage openOne; // signs next to each other would cover each other
+
+    private Image image;
+    private DynamicMapController map;
+    private TextMeshProUGUI sign;
+
+    private void Awake()
     {
-        if (markerImage == null)
-        {
-            markerImage = GetComponent<Image>();
-        }
+        image = GetComponent<Image>();
+        map = FindAnyObjectByType<DynamicMapController>();
+        GetComponent<Button>().onClick.AddListener(OnTouched);
+    }
 
-        if (dynamicMapController == null)
-        {
-            dynamicMapController = FindAnyObjectByType<DynamicMapController>();
-            if (dynamicMapController == null)
-            {
-                Debug.LogError("[MarkerImage] DynamicMapController could not be found in the scene.");
-            }
-        }
-        else if (openedMarkerSprite == null)
-        {
-            Debug.LogWarning("[MarkerImage] openedMarkerSprite is not assigned. Using default sprite.");
-        }
+    private void OnDisable() => Close();
+
+    private void Update()
+    {
+        if (IsOpen || map == null) return;
+        Sprite sprite = markerSprites[SpriteIndex(map.currentZoom, map.minZoom, map.maxZoom, markerSprites.Count)];
+        if (image.sprite != sprite) image.sprite = sprite;
+    }
+
+    public static int SpriteIndex(float zoom, float min, float max, int count) =>
+        Mathf.RoundToInt(Mathf.InverseLerp(min, max, zoom) * (count - 1));
+
+    private void OnTouched()
+    {
+        if (!IsOpen) Open();
         else
         {
-            Debug.LogError("[MarkerImage] DynamicMapController not assigned to MarkerImage script.");
-            minZoom = 0.5f;
-            maxZoom = 2.0f;
-            currentZoom = 1.0f;
-        }
-
-        // Initialize with the first sprite or a default one
-        if (markerSprites != null && markerSprites.Count > 0)
-        {
-            markerImage.sprite = markerSprites[0];
-        }
-
-        GetComponent<Button>().onClick.AddListener(Toggle);
-        opened = false;
-    }
-
-    public void close()
-    {
-        opened = false;
-        GetComponent<RectTransform>().sizeDelta = new Vector2(146, 106);
-        markerImage.sprite = markerSprites[0];
-    }
-
-    public void open()
-    {
-        opened = true;
-        GetComponent<RectTransform>().sizeDelta = new Vector2(568, 106);
-        markerImage.sprite = openedMarkerSprite;
-    }
-
-    public void Toggle()
-    {
-        if (opened)
-        {
-            close();
-        }
-        else
-        {
-            open();
-        }
-
-    }
-
-    void Update()
-    {
-        if (dynamicMapController != null && markerSprites != null && markerSprites.Count > 0 && !opened)
-        {
-            UpdateMarkerSpriteBasedOnZoom();
+            Close();
+            ShowDetails();
         }
     }
 
-    private void UpdateMarkerSpriteBasedOnZoom()
+    public void Open()
     {
-        minZoom = dynamicMapController.minZoom;
-        maxZoom = dynamicMapController.maxZoom;
-        currentZoom = dynamicMapController.currentZoom;
+        if (openOne != null) openOne.Close();
+        openOne = this;
+        IsOpen = true;
+        image.sprite = openedMarkerSprite;
+        image.rectTransform.sizeDelta = OpenSize;
+        transform.SetAsLastSibling(); // in front of the other diamonds
+        if (sign == null) sign = CreateSign();
+        sign.text = Place != null ? Place.placeName : "";
+        sign.gameObject.SetActive(true);
+    }
 
-        float normalizedZoom = (currentZoom - minZoom) / (maxZoom - minZoom);
+    public void Close()
+    {
+        if (!IsOpen) return;
+        IsOpen = false;
+        if (openOne == this) openOne = null;
+        image.rectTransform.sizeDelta = ClosedSize;
+        sign.gameObject.SetActive(false);
+    }
 
-        int spriteIndex = Mathf.RoundToInt(normalizedZoom * (markerSprites.Count - 1));
-        spriteIndex = Mathf.Clamp(spriteIndex, 0, markerSprites.Count - 1);
+    private void ShowDetails()
+    {
+        if (Place == null) return;
+        string distance = PlayerLocation.TryGet(out float longitude, out float latitude)
+            ? "It is " + DistanceText(QuestRoute.MetersBetween(new Vector2(longitude, latitude), new Vector2(Place.mapX, Place.mapY))) + " away from you.\n"
+            : "";
+        string address = OpenGoogleMaps.BuildUrl(Place.mapY, Place.mapX);
+        GameDialog.Show(Place.placeName, "A hidden place that you discovered with a side quest.\n" + distance,
+            "Show me the way", () => Application.OpenURL(address), "Back to the map");
+    }
 
-        if (markerImage.sprite != markerSprites[spriteIndex])
-        {
-            markerImage.sprite = markerSprites[spriteIndex];
-        }
+    public static string DistanceText(float meters) => meters < 1000f
+        ? Mathf.Max(10, Mathf.RoundToInt(meters / 10f) * 10) + " m"
+        : (meters / 1000f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " km";
+
+    private TextMeshProUGUI CreateSign()
+    {
+        var text = new GameObject("Name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        RectTransform rect = text.rectTransform;
+        rect.SetParent(transform, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+        rect.anchoredPosition = NameArea.position;
+        rect.sizeDelta = NameArea.size;
+        text.font = GameDialog.Font;
+        text.enableAutoSizing = true; // "Harvest Cafe & Bakery" is long
+        text.fontSizeMin = 24;
+        text.fontSizeMax = 58;
+        text.color = Color.black;
+        text.alignment = TextAlignmentOptions.Center;
+        text.raycastTarget = false;
+        return text;
     }
 }

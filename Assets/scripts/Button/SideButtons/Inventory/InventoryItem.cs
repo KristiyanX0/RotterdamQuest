@@ -4,13 +4,18 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Image))]
 public class InventoryItem : MonoBehaviour
 {
-    private static readonly Color Empty = new Color(1f, 1f, 1f, 0.3f);
-
     public Item item;
 
     public void Use()
     {
-        if (item.Use()) GetComponent<Image>().color = Empty;
+        if (BattleManager.Instance == null)
+        {
+            GameDialog.Show("Not yet!", "Keep it safe in your bag. You will need it in the battle with the Forsaken Scholar.",
+                "Back to the map", null);
+            return;
+        }
+        // A healthy player cannot drink the potion, so it stays in the bag.
+        if (item.Use()) GetComponentInParent<InventoryUI>().Remove(this);
     }
 
     public void Intialize(Item item)

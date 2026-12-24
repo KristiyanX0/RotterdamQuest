@@ -13,6 +13,9 @@ public class CameraButton : MonoBehaviour
 
     private PhoneCamera phoneCamera;
     private Coroutine opening;
+    private PhotoPreview preview;
+
+    private const float SecondsOfPreview = 2.5f;
 
     void Start()
     {
@@ -26,10 +29,10 @@ public class CameraButton : MonoBehaviour
 
     public void CaptureImage()
     {
-        if (phoneCamera.IsPlaying)
-            galleryService.GetComponent<GalleryService>().saveImage(phoneCamera.TakePhoto());
-        else
-            Debug.LogWarning("Camera feed is not active!");
+        if (!phoneCamera.IsPlaying || preview != null) return;
+        Texture2D photo = phoneCamera.TakePhoto();
+        galleryService.GetComponent<GalleryService>().saveImage(photo);
+        preview = PhotoPreview.Show(cameraDisplayObject.GetComponentInParent<Canvas>().transform, photo, SecondsOfPreview);
     }
 
     void StartCamera()
@@ -46,6 +49,7 @@ public class CameraButton : MonoBehaviour
         if (opening != null) StopCoroutine(opening);
         opening = null;
         phoneCamera.Close();
+        if (preview != null) preview.Close();
         ShowCamera(false);
     }
 

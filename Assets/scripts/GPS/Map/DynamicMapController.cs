@@ -60,6 +60,7 @@ public class DynamicMapController : MonoBehaviour
     {
         quest = FindAnyObjectByType<SequenceManager>();
         mapImage.gameObject.AddComponent<MapDrag>().Dragged += OnDragged;
+        if (LocationChoice == 0) RouteFill.Create(mapImage, quest);
         SetZoom(currentZoom);
         // Until the phone knows where it is, show where the adventure begins.
         LookAt(QuestRoute.EndOf(0) ?? (Map.BottomLeft + Map.TopRight) / 2);

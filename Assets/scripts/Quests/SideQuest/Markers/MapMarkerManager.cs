@@ -49,6 +49,7 @@ public class MapMarkerSpawner : MonoBehaviour
         MapMarker marker = created.GetComponent<MapMarker>();
         marker.gpsCoords = new Vector2(reward.mapX, reward.mapY);
         marker.id = id;
+        created.GetComponent<MarkerImage>().Place = reward;
         _markers[id] = marker;
         GameProgress.AddMarker(id);
     }

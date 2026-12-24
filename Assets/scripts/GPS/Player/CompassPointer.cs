@@ -16,20 +16,14 @@ public class CompassPointer : MonoBehaviour
 
     void Start()
     {
-        // Enable compass and gyro if available
-        if (!Input.compass.enabled)
-        {
-            Input.compass.enabled = true;
-        }
-
-        if (!Input.gyro.enabled)
-        {
-            Input.gyro.enabled = true;
-        }
+        Input.compass.enabled = true;
 
         lastUpdateTime = Time.time; // Initialize the last update time
         lastHeading = Input.compass.trueHeading; // Initialize the last heading
     }
+
+    // Only the map needs the compass. Left on, it drains the battery in all other scenes.
+    void OnDestroy() => Input.compass.enabled = false;
 
     void Update()
     {

@@ -30852,7 +30852,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2067188606}
-  - component: {fileID: 2067188607}
   - component: {fileID: 2067188608}
   m_Layer: 0
   m_Name: MapControl
@@ -30876,29 +30875,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 962730382}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2067188607
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2067188605}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 499f9e4af73c149c9b17d6ffdeabef34, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mapImages:
-  - {fileID: 1293462186}
-  - {fileID: 1871935894}
-  mapRectTransform: {fileID: 0}
-  playerPinRectTransform: {fileID: 1705627717}
-  playerOffsetY: 0
-  playerOffsetX: 0
-  LocationChoice: 0
-  minZoom: 0.5
-  maxZoom: 1.5
-  zoomSpeed: 0.1
 --- !u!114 &2067188608
 MonoBehaviour:
   m_ObjectHideFlags: 0

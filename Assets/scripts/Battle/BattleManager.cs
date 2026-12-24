@@ -55,7 +55,7 @@ public class BattleManager : MonoBehaviour
     }
 
     /// <summary>Puts the shield in the hands of the player. It protects only while it is raised.</summary>
-    public void EquipShield(Shield shield) => gameShield.SetActive(!gameShield.activeSelf);
+    public void EquipShield(Shield shield) => gameShield.SetActive(true);
 
     public void StartCheckDefence()
     {

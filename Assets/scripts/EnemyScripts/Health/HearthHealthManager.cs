@@ -16,6 +16,9 @@ public class HearthHealthManager : MonoBehaviour
     /// <summary>Called with the health before and after every change.</summary>
     public event Action<float, float> Changed;
 
+    /// <summary>The raised shield stopped a hit.</summary>
+    public event Action Blocked;
+
     public bool IsEmpty => currentHealth <= 0f;
     public float Max => healthSerializableConst.maxHealthAmount;
 
@@ -27,6 +30,7 @@ public class HearthHealthManager : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
+        if (damage > 0f && damage <= shieldDefense) Blocked?.Invoke();
         setHealth(currentHealth - Mathf.Max(damage - shieldDefense, 0f));
     }
 

@@ -216,11 +216,15 @@ public class GameLogicTests
 
         health.TakeDamage(15);
         Assert.AreEqual(45, health.currentHealth);
+        int blocked = 0;
+        health.Blocked += () => blocked++;
         health.SetShieldDefense(constants.shieldDefense);
         health.TakeDamage(15);
         Assert.AreEqual(45, health.currentHealth);
+        Assert.AreEqual(1, blocked);
         health.SetShieldDefense(0);
         health.TakeDamage(500);
+        Assert.AreEqual(1, blocked, "nothing was raised");
         Assert.AreEqual(0, health.currentHealth);
         health.Heal(1000);
         Assert.AreEqual(constants.maxHealthAmount, health.currentHealth);

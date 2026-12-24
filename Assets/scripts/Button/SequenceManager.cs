@@ -80,7 +80,7 @@ public class SequenceManager : MonoBehaviour
 
         GameObjectElement[currentIndex].SetActive(false);
         currentIndex = index;
-        GameObjectElement[currentIndex].SetActive(true);
+        PageFade.Open(GameObjectElement[currentIndex]);
 
         backButton.gameObject.SetActive(index > 0);
         forwardButton.gameObject.SetActive(index < GameObjectElement.Count - 1);

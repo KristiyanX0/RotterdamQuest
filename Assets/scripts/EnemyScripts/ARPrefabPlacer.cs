@@ -92,5 +92,5 @@ public class ARPrefabPlacer : MonoBehaviour
             () => DevicePermissions.Has(DevicePermissions.Kind.Camera), ReloadBattle);
     }
 
-    private static void ReloadBattle() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    private static void ReloadBattle() => SceneFade.Load(SceneManager.GetActiveScene().name);
 }

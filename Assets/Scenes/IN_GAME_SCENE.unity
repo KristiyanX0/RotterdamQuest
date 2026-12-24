@@ -2917,6 +2917,7 @@ GameObject:
   - component: {fileID: 196124605}
   - component: {fileID: 196124604}
   - component: {fileID: 196124603}
+  - component: {fileID: 196124606}
   m_Layer: 5
   m_Name: Reward
   m_TagString: Untagged
@@ -2996,6 +2997,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 196124601}
   m_CullTransparentMesh: 1
+--- !u!114 &196124606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 196124601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61c73ece19d430a4db8f3edf1c49b9a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RewardEntrance
 --- !u!1 &203961051
 GameObject:
   m_ObjectHideFlags: 0
@@ -3425,6 +3438,7 @@ GameObject:
   - component: {fileID: 228792807}
   - component: {fileID: 228792806}
   - component: {fileID: 228792805}
+  - component: {fileID: 228792808}
   m_Layer: 5
   m_Name: Reward
   m_TagString: Untagged
@@ -3504,6 +3518,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 228792803}
   m_CullTransparentMesh: 1
+--- !u!114 &228792808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 228792803}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61c73ece19d430a4db8f3edf1c49b9a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RewardEntrance
 --- !u!1 &235221528
 GameObject:
   m_ObjectHideFlags: 0
@@ -17676,6 +17702,7 @@ GameObject:
   - component: {fileID: 1193231933}
   - component: {fileID: 1193231935}
   - component: {fileID: 1193231934}
+  - component: {fileID: 1193231936}
   m_Layer: 5
   m_Name: Reward
   m_TagString: SideQuestRewardPanel
@@ -17741,6 +17768,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1193231932}
   m_CullTransparentMesh: 1
+--- !u!114 &1193231936
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1193231932}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61c73ece19d430a4db8f3edf1c49b9a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RewardEntrance
 --- !u!1 &1201693586
 GameObject:
   m_ObjectHideFlags: 0
@@ -18683,6 +18722,7 @@ GameObject:
   - component: {fileID: 1240921399}
   - component: {fileID: 1240921402}
   - component: {fileID: 1240921401}
+  - component: {fileID: 1240921403}
   m_Layer: 5
   m_Name: Reward
   m_TagString: SideQuestRewardPanel
@@ -18748,6 +18788,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1240921398}
   m_CullTransparentMesh: 1
+--- !u!114 &1240921403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1240921398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61c73ece19d430a4db8f3edf1c49b9a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RewardEntrance
 --- !u!1 &1249162882
 GameObject:
   m_ObjectHideFlags: 0
@@ -18848,6 +18900,7 @@ GameObject:
   - component: {fileID: 1257161257}
   - component: {fileID: 1257161256}
   - component: {fileID: 1257161258}
+  - component: {fileID: 1257161259}
   m_Layer: 5
   m_Name: Reward
   m_TagString: Untagged
@@ -18927,6 +18980,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   images: []
   currentIndex: 0
+--- !u!114 &1257161259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1257161254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61c73ece19d430a4db8f3edf1c49b9a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RewardEntrance
 --- !u!1 &1257189787
 GameObject:
   m_ObjectHideFlags: 0
@@ -31983,6 +32048,7 @@ GameObject:
   - component: {fileID: 2115921275}
   - component: {fileID: 2115921278}
   - component: {fileID: 2115921277}
+  - component: {fileID: 2115921279}
   m_Layer: 5
   m_Name: Reward
   m_TagString: SideQuestRewardPanel
@@ -32048,6 +32114,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2115921274}
   m_CullTransparentMesh: 1
+--- !u!114 &2115921279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2115921274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61c73ece19d430a4db8f3edf1c49b9a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RewardEntrance
 --- !u!1 &2130095642
 GameObject:
   m_ObjectHideFlags: 0

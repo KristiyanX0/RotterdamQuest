@@ -66,9 +66,8 @@ public class SideQuestQuestion : MonoBehaviour
 
     private void ShowOnly(GameObject panel)
     {
-        sideQuestQuestions.SetActive(panel == sideQuestQuestions);
-        SelectedSideQuest.SetActive(panel == SelectedSideQuest);
-        wellDonePanel.SetActive(panel == wellDonePanel);
-        rewardPanel.SetActive(panel == rewardPanel);
+        foreach (GameObject other in new[] { sideQuestQuestions, SelectedSideQuest, wellDonePanel, rewardPanel })
+            if (other != panel) other.SetActive(false);
+        PageFade.Open(panel);
     }
 }

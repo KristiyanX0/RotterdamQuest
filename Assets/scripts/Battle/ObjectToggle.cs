@@ -173,7 +173,7 @@ public class ObjectToggle : MonoBehaviour
     private static float EaseOut(float t) => 1f - (1f - t) * (1f - t) * (1f - t);
 
     // Goes a little too far and comes back.
-    private static float BackOut(float t)
+    public static float BackOut(float t)
     {
         t -= 1f;
         return 1f + t * t * (2.7f * t + 1.7f);

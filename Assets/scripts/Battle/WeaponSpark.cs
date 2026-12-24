@@ -25,16 +25,21 @@ public class WeaponSpark : MonoBehaviour
     public static void Flash(Image weapon) => Copy(weapon, new Color(1f, 1f, 1f, 0.7f), 2.2f, 0.25f);
 
     /// <summary>Pixels that fly out in all directions.</summary>
-    public static void Burst(RectTransform weapon)
+    public static void Burst(RectTransform weapon) =>
+        Burst(weapon, weapon.sizeDelta.x / 2f + 70f); // start where the weapon does not cover them
+
+    /// <param name="edge">How far from the middle they start.</param>
+    public static void Burst(RectTransform weapon, float edge)
     {
-        float edge = weapon.sizeDelta.x / 2f + 70f; // start where the weapon does not cover them
         for (int i = 0; i < Sparks; i++)
         {
             float angle = (i + Random.value) / Sparks * Mathf.PI * 2f;
             var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             WeaponSpark spark = Create(weapon, SparkColors[i % SparkColors.Length], Random.Range(0.3f, 0.5f));
-            spark.image.rectTransform.sizeDelta = Vector2.one * (Random.Range(2, 6) * 9f); // whole pixels of the artwork
-            spark.image.rectTransform.anchoredPosition += direction * edge;
+            RectTransform rect = spark.image.rectTransform;
+            rect.anchorMin = rect.anchorMax = Vector2.one / 2f; // some pictures are stretched over the page, a spark is not
+            rect.sizeDelta = Vector2.one * (Random.Range(2, 6) * 9f); // whole pixels of the artwork
+            rect.localPosition = weapon.localPosition + (Vector3)(direction * edge);
             spark.speed = direction * Random.Range(900f, 1700f);
             spark.growth = -1.2f;
         }
@@ -68,6 +73,9 @@ public class WeaponSpark : MonoBehaviour
         rect.anchoredPosition = weapon.anchoredPosition;
         return spark;
     }
+
+    // Nothing may hang in the air when its page is opened again.
+    private void OnDisable() => Destroy(gameObject);
 
     private void Update()
     {

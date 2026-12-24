@@ -33,6 +33,8 @@ The game is built using the Unity game engine and makes use of the following tec
 *   **PhoneCamera.cs** / **CameraPanelManager.cs**: Live camera, filters and photos.
 *   **ARPrefabPlacer.cs**, **EnemyInteraction.cs**, **BattleManager.cs**: The AR battle.
 *   **BattleSounds.cs**: The sound of every event in the battle.
+*   **BattleEffects.cs**: The red light of a hit and the sparks of a block.
+*   **SceneFade.cs**, **PageFade.cs**: The soft change of scenes and pages. Open scenes with `SceneFade.Load`.
 *   **ScreenFit.cs**: Fits the pages on old phones, tablets and foldables.
 *   **BackButton.cs**: The back button of the phone.
 *   **PrivacyNotice.cs**: The notice about Google AR that Google requires.

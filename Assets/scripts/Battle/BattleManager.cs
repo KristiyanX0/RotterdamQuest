@@ -107,7 +107,7 @@ public class BattleManager : MonoBehaviour
         yield return new WaitForSeconds(SecondsBeforeDefeatMessage);
         GameDialog.Show("You have fallen!",
             "The Forsaken Scholar was stronger this time. Raise your shield when he attacks and strike when he is dazed.",
-            "Try again", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name),
-            "Rest for now", () => SceneManager.LoadScene("WelcomeScreen"));
+            "Try again", () => SceneFade.Load(SceneManager.GetActiveScene().name),
+            "Rest for now", () => SceneFade.Load("WelcomeScreen"));
     }
 }

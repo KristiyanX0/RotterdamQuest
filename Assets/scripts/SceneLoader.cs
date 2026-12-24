@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class SceneLoader : MonoBehaviour
 {
@@ -10,6 +9,6 @@ public class SceneLoader : MonoBehaviour
     {
         // Whoever is in the middle of the quest has already read the introduction.
         if (sceneName == Intro && GameProgress.HasStarted) sceneName = Quest;
-        SceneManager.LoadScene(sceneName);
+        SceneFade.Load(sceneName);
     }
 }

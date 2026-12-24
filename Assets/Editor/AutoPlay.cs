@@ -87,7 +87,7 @@ public static class AutoPlay
     private static void Step()
     {
         if (!EditorApplication.isPlaying) { End(); return; }
-        if (EditorApplication.timeSinceStartup < _resumeAt) return;
+        if (EditorApplication.timeSinceStartup < _resumeAt || SceneFade.IsVisible) return;
         try
         {
             if (Running.Count == 0) { End(); EditorApplication.ExitPlaymode(); return; }

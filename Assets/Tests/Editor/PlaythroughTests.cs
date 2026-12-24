@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using Solo.MOST_IN_ONE;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -115,8 +116,8 @@ public class PlaythroughTests
         BackButton.GoBack();
         Assert.IsTrue(GameDialog.IsOpen, "the back button must not skip the question");
         Press("Try again");
-        yield return null;
-        yield return null;
+        end = Time.realtimeSinceStartup + 10;
+        while (first != null && Time.realtimeSinceStartup < end) yield return null; // the screen fades first
         yield return WaitForScene("AR test", 10);
         Assert.IsTrue(first == null, "the battle did not start again");
 
@@ -147,10 +148,22 @@ public class PlaythroughTests
         BattleManager battle = BattleManager.Instance;
         var player = Find<HearthHealthManager>("PlayerManagerBar");
         Assert.IsFalse(battle.HealPlayer(20), "a healthy player must keep the potion");
+        var hearts = Find<RectTransform>("HealthBars");
+        Vector2 home = hearts.anchoredPosition;
         player.TakeDamage(30);
         Assert.IsTrue(battle.HealPlayer(20));
         Assert.AreEqual(player.Max - 10, player.currentHealth);
         Assert.IsFalse(battle.HealPlayer(20), "the bottle is empty");
+
+        // A hit shakes the hearts and shows a red light. Afterwards everything is back in its place.
+        player.TakeDamage(5);
+        yield return null;
+        yield return null;
+        Assert.IsNotNull(GameObject.Find("HitLight"));
+        settled = Time.time + 1f;
+        while (Time.time < settled) yield return null;
+        Assert.IsNull(GameObject.Find("HitLight"));
+        Assert.AreEqual(home, hearts.anchoredPosition);
 
         GameProgress.SetStep(5);
         Find<HearthHealthManager>("EnemyManagerBar").TakeDamage(1000);
@@ -173,6 +186,8 @@ public class PlaythroughTests
         SessionState.SetBool("notice", PrivacyNotice.Seen);
         PlayerPrefs.SetInt("settings.sound", 1);
         PlayerPrefs.SetInt("settings.music", 0);
+        SessionState.SetInt("vibration", PlayerPrefs.GetInt("settings.vibration", 1));
+        PlayerPrefs.SetInt("settings.vibration", 0);
         PrivacyNotice.Seen = false;
         EditorSceneManager.OpenScene("Assets/Scenes/WelcomeScreen.unity");
         yield return new EnterPlayMode();
@@ -195,6 +210,12 @@ public class PlaythroughTests
         Assert.IsFalse(AudioManager.Instance.GetComponent<AudioSource>().mute);
         Assert.AreEqual(button.unpressedSprite, button.GetComponent<Image>().sprite);
 
+        Assert.IsFalse(Most_HapticFeedback.HapticsEnabled, "the vibration was switched off last time");
+        Press("Vibration");
+        Assert.IsTrue(Most_HapticFeedback.HapticsEnabled);
+        Assert.IsTrue(VibrationSwitch.IsOn);
+        Assert.AreEqual("VIBRATION: ON", Find<Button>("Vibration").GetComponentInChildren<TMPro.TMP_Text>().text);
+
         Press("Credits");
         yield return null;
         Assert.IsNotNull(GameObject.Find("CanvasCredits"));
@@ -208,6 +229,7 @@ public class PlaythroughTests
 
         PlayerPrefs.SetInt("settings.sound", SessionState.GetInt("sound", 1));
         PlayerPrefs.SetInt("settings.music", SessionState.GetInt("music", 1));
+        PlayerPrefs.SetInt("settings.vibration", SessionState.GetInt("vibration", 1));
         PrivacyNotice.Seen = SessionState.GetBool("notice", false);
         yield return new ExitPlayMode();
     }

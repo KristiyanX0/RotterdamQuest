@@ -5066,6 +5066,7 @@ GameObject:
   - component: {fileID: 1784593185}
   - component: {fileID: 1784593186}
   - component: {fileID: 1784593187}
+  - component: {fileID: 1784593188}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -5128,6 +5129,24 @@ MonoBehaviour:
   shield: {fileID: 8300000, guid: da769efe0428090f190a5b7d09c50e42, type: 3}
   won: {fileID: 8300000, guid: 3fc365639f1ae7c5b97fbf6ff193aa1e, type: 3}
   lost: {fileID: 8300000, guid: 840e47139111aca3f9a8d764d0ef6b0a, type: 3}
+--- !u!114 &1784593188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1784593184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bf595b2d86c6f34caa0af3a6a764241, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleEffects
+  player: {fileID: 297134497}
+  shield: {fileID: 2054411973}
+  shaken:
+  - {fileID: 510724458}
+  - {fileID: 458337678}
+  - {fileID: 2132039692}
 --- !u!1 &1796162167
 GameObject:
   m_ObjectHideFlags: 0
@@ -6007,6 +6026,7 @@ MonoBehaviour:
   offscreenPositionY: 600
   animationDuration: 0.12
   rotationAngle: -170
+  entrance: 0
 --- !u!114 &1936538397
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
@@ -71,7 +70,7 @@ public class PlatformInputHandler : MonoBehaviour
 
         if (!HandleDaze.instance.isDazed && Time.time >= nextAttackTime)
         {
-            nextAttackTime = Time.time + Random.Range(4f, 5f);
+            nextAttackTime = Time.time + SecondsToNextAttack();
             animator.SetTrigger(AttackTrigger);
             Attacking?.Invoke();
         }
@@ -82,6 +81,10 @@ public class PlatformInputHandler : MonoBehaviour
             enemyHealth.Heal();
         }
     }
+
+    // He gets a little faster when half of his health is gone. The attack itself lasts 3.35 seconds.
+    private float SecondsToNextAttack() =>
+        enemyHealth.currentHealth > enemyHealth.Max / 2f ? Random.Range(4f, 5f) : Random.Range(3.5f, 4.2f);
 
     private static bool TryGetTouch(out Vector2 position)
     {
@@ -179,7 +182,7 @@ public class PlatformInputHandler : MonoBehaviour
     public void OnDefeatedAnimationComplete()
     {
         GameProgress.Finish(); // the adventure is over, the next one starts from the beginning
-        SceneManager.LoadScene("EPILOGUE");
+        SceneFade.Load("EPILOGUE");
     }
 
     // The idle animation still calls it. BattleManager offers another try after a defeat.

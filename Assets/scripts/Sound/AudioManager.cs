@@ -19,7 +19,11 @@ public class AudioManager : MonoBehaviour
     }
 
     public List<SceneMusic> sceneMusicList;
-    private AudioSource audioSource;
+    private const float FadeSeconds = 1f;
+
+    private AudioSource audioSource; // the music that plays or gets louder
+    private AudioSource fading; // the music of the previous scene
+    private float volume;
 
     private void Awake()
     {
@@ -33,7 +37,12 @@ public class AudioManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         audioSource = GetComponent<AudioSource>();
         audioSource.loop = true;
-        audioSource.mute = !IsOn;
+        fading = gameObject.AddComponent<AudioSource>();
+        fading.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+        fading.playOnAwake = false;
+        fading.loop = true;
+        volume = audioSource.volume;
+        audioSource.mute = fading.mute = !IsOn;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -46,15 +55,28 @@ public class AudioManager : MonoBehaviour
     {
         AudioClip music = sceneMusicList.Find(entry => entry.sceneName == scene.name)?.musicClip;
         if (audioSource.clip == music && audioSource.isPlaying) return;
+        (audioSource, fading) = (fading, audioSource);
         audioSource.clip = music;
+        audioSource.volume = fading.isPlaying ? 0f : volume; // the first music starts at once
         if (music != null) audioSource.Play();
         else audioSource.Stop();
+    }
+
+    private void Update()
+    {
+        float step = volume * Mathf.Min(Time.unscaledDeltaTime, 0.05f) / FadeSeconds;
+        if (audioSource.volume < volume) audioSource.volume = Mathf.Min(audioSource.volume + step, volume);
+        if (!fading.isPlaying) return;
+        fading.volume -= step;
+        if (fading.volume > 0f) return;
+        fading.Stop();
+        fading.clip = null; // lets go of the memory
     }
 
     public void ToggleMute()
     {
         PlayerPrefs.SetInt(Key, IsOn ? 0 : 1);
         PlayerPrefs.Save();
-        audioSource.mute = !IsOn;
+        audioSource.mute = fading.mute = !IsOn;
     }
 }

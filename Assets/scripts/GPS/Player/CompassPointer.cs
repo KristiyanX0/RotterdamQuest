@@ -16,20 +16,14 @@ public class CompassPointer : MonoBehaviour
 
     void Start()
     {
-        // Enable compass and gyro if available
-        if (!Input.compass.enabled)
-        {
-            Input.compass.enabled = true;
-        }
-
-        if (!Input.gyro.enabled)
-        {
-            Input.gyro.enabled = true;
-        }
+        Input.compass.enabled = true;
 
         lastUpdateTime = Time.time; // Initialize the last update time
         lastHeading = Input.compass.trueHeading; // Initialize the last heading
     }
+
+    // Only the map needs the compass. Left on, it drains the battery in all other scenes.
+    void OnDestroy() => Input.compass.enabled = false;
 
     void Update()
     {
@@ -37,7 +31,7 @@ public class CompassPointer : MonoBehaviour
         if (Input.compass.enabled)
         {
             float currentHeading = Input.compass.trueHeading;
-            float headingDifference = Mathf.Abs(currentHeading - lastHeading);
+            float headingDifference = Mathf.Abs(Mathf.DeltaAngle(lastHeading, currentHeading)) /* 359 and 1 are 2 degrees apart */;
 
             // Check if the update interval has passed and if the heading change is above the threshold
             // if ((Time.time - lastUpdateTime >= updateInterval && headingDifference >= degreeThreshold) || (headingDifference >= degreeThresholdImidiate))

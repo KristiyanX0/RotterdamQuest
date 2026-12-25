@@ -1,45 +1,31 @@
-using UnityEngine;
-using System.Collections;
 using System;
+using UnityEngine;
 
 class GalleryService : MonoBehaviour
 {
-    private static string ALBUM_NAME = "Rotterdam_Quest";
-    private static string FILE_NAME_START = "Rotterdam_Quest_Captured_Image_";
+    private const string AlbumName = "Rotterdam_Quest";
+    private const string FileNameStart = "Rotterdam_Quest_Captured_Image_";
 
-    public void saveImage(WebCamTexture webCamTexture) {
-        if (webCamTexture == null)
-        {
-            Debug.LogError("WebCamTexture is null!");
-            return;
-        }
+    private const int JpgQuality = 92; // much faster to save than PNG, and four times smaller
 
-        Texture2D capturedImage = new Texture2D(webCamTexture.width, webCamTexture.height);
-        capturedImage.SetPixels(webCamTexture.GetPixels());
-        capturedImage.Apply();
-        this.saveImage(capturedImage);
-    }
-
-    public void saveImage(Texture2D capturedImage)
+    /// <summary>Saves a copy of the picture. Whoever took the picture frees its memory.</summary>
+    public void saveImage(Texture2D image)
     {
-        string filePath = FILE_NAME_START + System.DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        if (capturedImage == null)
+        if (image == null)
         {
             Debug.LogError("Image is null");
             return;
         }
-        StartCoroutine( TakeScreenshot(filePath, capturedImage) );
 
+        string fileName = FileNameStart + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".jpg";
+        NativeGallery.Permission permission = NativeGallery.SaveImageToGallery(image.EncodeToJPG(JpgQuality), AlbumName, fileName,
+            (saved, path) => Debug.Log(saved ? "Image saved to " + path : "The image was not saved"));
+
+        if (permission == NativeGallery.Permission.Denied)
+        {
+            GameDialog.Show("The picture was not saved",
+                "The game may not add pictures to your gallery. You can allow it in the settings of the game.",
+                "Open settings", DevicePermissions.OpenAppSettings, "Not now");
+        }
     }
-
-    private IEnumerator TakeScreenshot(String filePath, Texture2D capturedImage)
-    {
-        yield return new WaitForEndOfFrame();
-
-        NativeGallery.Permission permission = NativeGallery.SaveImageToGallery(capturedImage, ALBUM_NAME, filePath, 
-        ( saved, path ) => { Debug.Log("Image is " + (saved ? "saved" : "not saved") + " to " + path + " on the device"); });
-
-        Debug.LogWarning("Permission result: " + permission);
-    }
-
 }

@@ -65,7 +65,7 @@ public class ImageSwitcherScreenTap
 
     private void SetImage(int index)
     {
-        manager.GetComponent<Image>().sprite = manager.images[index];
+        PageFade.Change(manager.GetComponent<Image>(), manager.images[index]);
         manager.UpdateUIState(index, manager.images.Length);
     }
 

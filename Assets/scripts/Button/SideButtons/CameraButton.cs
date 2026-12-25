@@ -1,5 +1,3 @@
-using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,112 +5,57 @@ public class CameraButton : MonoBehaviour
 {
     public GameObject cameraDisplayObject; // The GameObject containing the RawImage
     public GameObject takePhotoButton;
-
-    // public Button toggleCameraButton; // Button to toggle the camera
-    public Button startCameraButton; // New button to start the camera
-    public Button stopCameraButton; // New button to stop the camera
+    public Button startCameraButton; // Button to start the camera
+    public Button stopCameraButton; // Button to stop the camera
 
     [SerializeField]
     private GameObject galleryService;
-    private WebCamTexture webcamTexture;
-    private RawImage cameraDisplay;
-    private RectTransform cameraDisplayRectTransform;
-    private bool isCameraActive = false;
+
+    private PhoneCamera phoneCamera;
+    private Coroutine opening;
+    private PhotoPreview preview;
+
+    private const float SecondsOfPreview = 2.5f;
 
     void Start()
     {
-        // Assign a listener to the buttons
-        // toggleCameraButton.onClick.AddListener(ToggleCamera);
+        phoneCamera = new PhoneCamera(cameraDisplayObject.GetComponent<RawImage>());
         startCameraButton.onClick.AddListener(StartCamera);
         stopCameraButton.onClick.AddListener(StopCamera);
-
-        // Get the RawImage component
-        cameraDisplay = cameraDisplayObject.GetComponent<RawImage>();
-        cameraDisplayRectTransform = cameraDisplayObject.GetComponent<RectTransform>();
-
-        // Ensure the camera display is inactive initially
-        cameraDisplayObject.SetActive(false);
-        takePhotoButton.SetActive(false);
+        ShowCamera(false);
     }
+
+    void OnDisable() => StopCamera();
 
     public void CaptureImage()
     {
-        if (webcamTexture != null && webcamTexture.isPlaying)
-        {
-            galleryService.GetComponent<GalleryService>().saveImage(webcamTexture);
-            
-            Debug.LogWarning("Image captured!");
-            // Save the captured image as a PNG file
-        }
-        else
-        {
-            Debug.LogError("Camera feed is not active!");
-        }
-    }
-
-    void ToggleCamera()
-    {
-        if (isCameraActive)
-        {
-            StopCamera();
-        }
-        else
-        {
-            StartCamera();
-        }
+        if (!phoneCamera.IsPlaying || preview != null) return;
+        Texture2D photo = phoneCamera.TakePhoto();
+        galleryService.GetComponent<GalleryService>().saveImage(photo);
+        preview = PhotoPreview.Show(cameraDisplayObject.GetComponentInParent<Canvas>().transform, photo, SecondsOfPreview);
     }
 
     void StartCamera()
     {
-        if (webcamTexture == null)
-        {
-            // Initialize the WebCamTexture
-            webcamTexture = new WebCamTexture(2400, 1080, 60);
-            cameraDisplay.texture = webcamTexture;
-        }
-
-        if (!webcamTexture.isPlaying)
-        {
-            webcamTexture.Play();
-            cameraDisplayObject.SetActive(true);
-            takePhotoButton.SetActive(true);
-            AdjustCameraRotation();
-            isCameraActive = true;
-
-            // Adjust the display rotation to match the camera feed
-        }
+        if (phoneCamera.IsPlaying) return;
+        if (opening != null) StopCoroutine(opening);
+        ShowCamera(true);
+        opening = StartCoroutine(phoneCamera.Open());
     }
 
     void StopCamera()
     {
-        if (webcamTexture != null && webcamTexture.isPlaying)
-        {
-            webcamTexture.Stop();
-            cameraDisplayObject.SetActive(false);
-            takePhotoButton.SetActive(false);
-            isCameraActive = false;
-        }
+        if (phoneCamera == null) return;
+        if (opening != null) StopCoroutine(opening);
+        opening = null;
+        phoneCamera.Close();
+        if (preview != null) preview.Close();
+        ShowCamera(false);
     }
 
-
-    void AdjustCameraRotation()
+    void ShowCamera(bool visible)
     {
-        if (webcamTexture != null)
-        {
-            // Get the rotation angle from the WebCamTexture
-            int videoRotationAngle = webcamTexture.videoRotationAngle;
-
-            // Adjust the rotation of the RawImage to match the camera feed
-            cameraDisplayRectTransform.rotation = Quaternion.Euler(0, 0, -videoRotationAngle);
-
-            // Flip the image if needed based on WebCamTexture's videoVerticallyMirrored property
-            cameraDisplayRectTransform.localScale = new Vector3(
-                webcamTexture.videoVerticallyMirrored ? -1 : 1,
-                1,
-                1
-            );
-        }
+        cameraDisplayObject.SetActive(visible);
+        takePhotoButton.SetActive(visible);
     }
-
-    
 }

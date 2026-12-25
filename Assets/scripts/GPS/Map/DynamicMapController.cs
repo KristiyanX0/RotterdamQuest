@@ -1,232 +1,201 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Android;
 
+/// <summary>
+/// The map of the city. A finger moves the map, two fingers zoom it, and walking moves the
+/// player's icon over it. When the icon leaves the visible part, the map glides after it.
+/// </summary>
 public class DynamicMapController : MonoBehaviour
 {
-    // Use a single Image component for the map
+    // The page with instructions covers the top of the screen and the compass the bottom.
+    private static readonly Rect VisiblePart = new Rect(0.12f, 0.28f, 0.68f, 0.3f);
+    private const float SecondsBeforeFollowingAgain = 8f;
+    private const float GlideSpeed = 4f;
+
     public Image mapImage;
-    // A list of sprites for different zoom levels
     public List<Sprite> mapSprites;
     public RectTransform playerPinRectTransform;    // Reference to the player's pin RectTransform
-    public float playerOffsetY;                       // Vertical offset for the player position
-    public float playerOffsetX;
+    public int LocationChoice = 0;                  // See GeoMap.ForCity
 
-    // City choice for debugging purposes:
-    // 0: Rotterdam Center, 1: Studentski grad, 2: Rotterdam-West, 3: Plovdiv, 4: Plovdiv 2
-    public int LocationChoice = 0;
+    [Header("Testing in the Editor")]
+    [Tooltip("The Editor has no GPS. Start here (x = longitude, y = latitude) and walk with the arrow keys.")]
+    [SerializeField] private Vector2 simulatedStart = new Vector2(4.473303f, 51.917131f);
+    [SerializeField] private float simulatedMetersPerSecond = 60f;
 
-    // GPS and zoom settings
-    public float minZoom { get; private set; }
-    public float maxZoom { get; private set; }
-    public float zoomSpeed { get; private set; }
-    public float currentZoom { get; private set; }
-    float lastLogTime = 0;
+    public float minZoom { get; private set; } = 0.5f;
+    public float maxZoom { get; private set; } = 2.0f;
+    public float currentZoom { get; private set; } = 1.0f;
 
-    // GPS boundaries for the map
-    public Vector2 bottomLeftGPS;
-    public Vector2 topRightGPS;
-    public Vector2 mapSize;
+    public GeoMap Map { get; private set; }
+
+    /// <summary>False when the player is outside the drawn part of the city.</summary>
+    public bool PlayerIsOnMap { get; private set; }
+
+    private RectTransform MapRect => mapImage.rectTransform;
+    private RectTransform Area => (RectTransform)playerPinRectTransform.parent;
+
+    private SequenceManager quest;
+    private float draggedAt = float.NegativeInfinity;
+    private bool gliding;
+    private bool centered;
+
+    void Awake() => SetCity(LocationChoice);
+
+    void OnEnable()
+    {
+        PlayerLocation.Acquire();
+        ScreenAwake.Keep(true); // people walk with the map in their hand
+        if (Application.isEditor && !PlayerLocation.Simulated.HasValue)
+            PlayerLocation.Simulated = simulatedStart;
+    }
+
+    void OnDisable()
+    {
+        PlayerLocation.Release();
+        ScreenAwake.Keep(false);
+    }
 
     void Start()
     {
-        minZoom = 0.5f;
-        maxZoom = 2.0f;
-        zoomSpeed = 0.1f;
-        currentZoom = 1.0f;
-
-        // Set GPS boundaries based on the selected city (for debugging purposes)
-        SetCityGPSBounds();
-
-        // Start GPS service
-        StartCoroutine(StartGPS());
-
-        // Initialize the map sprite with the lowest zoom sprite (if available)
-        if (mapImage != null && mapSprites != null && mapSprites.Count > 0)
-        {
-            mapImage.sprite = mapSprites[0];
-        }
-
-        // Center the player icon with an offset
-        playerPinRectTransform.anchoredPosition = new Vector2(playerOffsetX, playerOffsetY);
-
-        // Calculate initial map size
-        UpdateMapSize();
+        quest = FindAnyObjectByType<SequenceManager>();
+        mapImage.gameObject.AddComponent<MapDrag>().Dragged += OnDragged;
+        if (LocationChoice == 0) RouteFill.Create(mapImage, quest);
+        SetZoom(currentZoom);
+        // Until the phone knows where it is, show where the adventure begins.
+        LookAt(QuestRoute.EndOf(0) ?? (Map.BottomLeft + Map.TopRight) / 2);
     }
 
-    void SetCityGPSBounds()
+    public void SetCity(int city)
     {
-        if (LocationChoice == 0) // Rotterdam Center
-        {
-            bottomLeftGPS = new Vector2(4.4619188983712155f, 51.907064240306546f);
-            topRightGPS = new Vector2(4.494258011211837f, 51.927907343742206f);
-        }
-        else if (LocationChoice == 1) // Studentski grad
-        {
-            bottomLeftGPS = new Vector2(23.336951f, 42.644877f);
-            topRightGPS = new Vector2(23.345809f, 42.654092f);
-        }
-        else if (LocationChoice == 2) // Rotterdam-West
-        {
-            bottomLeftGPS = new Vector2(4.409512f, 51.911768f);
-            topRightGPS = new Vector2(4.434574f, 51.922912f);
-        }
-        else if (LocationChoice == 3) // Plovdiv
-        {
-            bottomLeftGPS = new Vector2(24.743331f, 42.126500f);
-            topRightGPS = new Vector2(24.751009f, 42.131064f);
-        }
-        else if (LocationChoice == 4) // Plovdiv 2
-        {
-            bottomLeftGPS = new Vector2(24.726873f, 42.135300f);
-            topRightGPS = new Vector2(24.739490f, 42.123078f);
-        }
-        else if (LocationChoice == 5) // FMI
-        {
-            bottomLeftGPS = new Vector2(23.326639f, 42.677222f); // Bottom-left corner (longitude, latitude)
-            topRightGPS = new Vector2(23.335972f, 42.671500f);   // Top-right corner (longitude, latitude)
-        }
-        else
-        {
-            Debug.LogWarning("Invalid LocationChoice selected. Defaulting to Rotterdam Center.");
-            bottomLeftGPS = new Vector2(4.4619188983712155f, 51.907064240306546f);
-            topRightGPS = new Vector2(4.494258011211837f, 51.927907343742206f);
-        }
-    }
-
-    IEnumerator StartGPS()
-    {
-    #if UNITY_ANDROID
-        if (!Permission.HasUserAuthorizedPermission(Permission.FineLocation))
-        {
-            Permission.RequestUserPermission(Permission.FineLocation);
-            yield return new WaitForSeconds(1);
-        }
-    #endif
-
-        if (!Input.location.isEnabledByUser)
-        {
-            Debug.Log("GPS is not enabled.");
-            yield break;
-        }
-
-        Input.location.Start();
-
-        int maxWait = 20;
-        while (Input.location.status == LocationServiceStatus.Initializing && maxWait > 0)
-        {
-            yield return new WaitForSeconds(1);
-            maxWait--;
-        }
-
-        if (Input.location.status == LocationServiceStatus.Failed)
-        {
-            Debug.Log("Unable to determine device location.");
-            yield break;
-        }
+        LocationChoice = city;
+        Map = GeoMap.ForCity(city);
     }
 
     void Update()
     {
-        Vector2 anchoredPosition = playerPinRectTransform.anchoredPosition;
+        if (Application.isEditor) SimulateWalking();
+        HandleZoom();
 
-        // Modify its x and y components
-        playerOffsetX = anchoredPosition.x;
-        playerOffsetY = anchoredPosition.y;
+        PlayerIsOnMap = PlayerLocation.TryGet(out float longitude, out float latitude) && Map.Contains(longitude, latitude);
+        playerPinRectTransform.gameObject.SetActive(PlayerIsOnMap);
 
-        HandlePinchZoom();
-
-        if (Input.location.status == LocationServiceStatus.Running)
-        {
-            // Get the player's current GPS coordinates
-            float playerLongitude = Input.location.lastData.longitude;
-            float playerLatitude = Input.location.lastData.latitude;
-
-            if (Time.time - lastLogTime > 3)
-            {
-                Debug.Log($"Player GPS Location: Longitude = {playerLongitude}, Latitude = {playerLatitude}");
-                lastLogTime = Time.time;
-            }
-
-            // Calculate the new map position based on the player's location
-            Vector2 mapPosition = CalculateMapPosition(playerLongitude, playerLatitude);
-
-            // Update the map image's RectTransform position
-            mapImage.rectTransform.anchoredPosition = mapPosition;
-        }
+        // Without a location, or far from Rotterdam, the map shows where the quest leads.
+        Vector2? target = PlayerIsOnMap ? new Vector2(longitude, latitude)
+            : quest != null ? QuestRoute.EndOf(quest.getIndex()) : null;
+        if (PlayerIsOnMap) playerPinRectTransform.anchoredPosition = PositionOf(longitude, latitude);
+        if (target.HasValue) Follow(target.Value);
     }
 
-    void HandlePinchZoom()
+    /// <summary>Where a place is now, in the same space as the icon of the player.</summary>
+    public Vector2 PositionOf(float longitude, float latitude) =>
+        MapRect.anchoredPosition + Map.ToLocal(longitude, latitude, MapRect.rect.size, MapRect.pivot) * currentZoom;
+
+    private void Follow(Vector2 place)
+    {
+        if (PlayerIsOnMap && !centered)
+        {
+            centered = true;
+            LookAt(place);
+            return;
+        }
+        if (Time.unscaledTime - draggedAt < SecondsBeforeFollowingAgain) return;
+
+        Vector2 position = PositionOf(place.x, place.y);
+        Vector2 goal = ToArea(Vector2.Scale(VisiblePart.center, ScreenSize));
+        if (!gliding)
+        {
+            Vector2 onScreen = ToScreen(position) / ScreenSize;
+            gliding = !VisiblePart.Contains(onScreen);
+            if (!gliding) return;
+        }
+        Vector2 step = (goal - position) * Mathf.Min(1f, GlideSpeed * Time.unscaledDeltaTime);
+        if (!MoveMap(step) || (goal - position).magnitude < 5f) gliding = false;
+    }
+
+    private void LookAt(Vector2 place) =>
+        MoveMap(ToArea(Vector2.Scale(VisiblePart.center, ScreenSize)) - PositionOf(place.x, place.y));
+
+    private void OnDragged(Vector2 from, Vector2 to)
+    {
+        draggedAt = Time.unscaledTime;
+        gliding = false;
+        MoveMap(ToArea(to) - ToArea(from));
+    }
+
+    /// <summary>Moves the map, but never so far that the screen shows nothing of it. False when it cannot move.</summary>
+    private bool MoveMap(Vector2 step)
+    {
+        Vector2 old = MapRect.anchoredPosition;
+        Vector2 half = MapRect.rect.size * currentZoom / 2;
+        Vector2 middle = ToArea(Vector2.Scale(VisiblePart.center, ScreenSize));
+        Vector2 wanted = old + step;
+        wanted.x = Mathf.Clamp(wanted.x, middle.x - half.x, middle.x + half.x);
+        wanted.y = Mathf.Clamp(wanted.y, middle.y - half.y, middle.y + half.y);
+        MapRect.anchoredPosition = wanted;
+        return (wanted - old).sqrMagnitude > 0.0001f;
+    }
+
+    private void HandleZoom()
     {
         if (Input.touchCount == 2)
         {
-            Touch touch1 = Input.GetTouch(0);
-            Touch touch2 = Input.GetTouch(1);
-
-            // Calculate previous positions of touches
-            Vector2 touch1PrevPos = touch1.position - touch1.deltaPosition;
-            Vector2 touch2PrevPos = touch2.position - touch2.deltaPosition;
-            float prevTouchDeltaMag = (touch1PrevPos - touch2PrevPos).magnitude;
-            float touchDeltaMag = (touch1.position - touch2.position).magnitude;
-
-            // Difference in the distances between frames
-            float deltaMagnitudeDiff = touchDeltaMag - prevTouchDeltaMag;
-
-            // Adjust zoom based on pinch and clamp the value
-            currentZoom += deltaMagnitudeDiff * zoomSpeed * Time.deltaTime;
-            currentZoom = Mathf.Clamp(currentZoom, minZoom, maxZoom);
-
-            // Update the map image scale
-            mapImage.rectTransform.localScale = new Vector3(currentZoom, currentZoom, 1);
-            UpdateMapSize();
-
-            // If a list of sprites is available, select the sprite based on zoom level.
-            if (mapSprites != null && mapSprites.Count > 0)
-            {
-                // Normalize currentZoom to a value between 0 and 1
-                float normalizedZoom = (currentZoom - minZoom) / (maxZoom - minZoom);
-                // Calculate the index based on the normalized zoom value
-                int spriteIndex = Mathf.RoundToInt(normalizedZoom * (mapSprites.Count - 1));
-                spriteIndex = Mathf.Clamp(spriteIndex, 0, mapSprites.Count - 1);
-
-                // Only update the sprite if it has changed
-                if (mapImage.sprite != mapSprites[spriteIndex])
-                {
-                    mapImage.sprite = mapSprites[spriteIndex];
-                }
-            }
+            Touch a = Input.GetTouch(0);
+            Touch b = Input.GetTouch(1);
+            float before = (a.position - a.deltaPosition - (b.position - b.deltaPosition)).magnitude;
+            float now = (a.position - b.position).magnitude;
+            // The ratio makes the zoom the same on every screen size and frame rate.
+            if (before > 1f) ZoomAround((a.position + b.position) / 2, currentZoom * now / before);
+        }
+        else if (Input.mousePresent && Input.mouseScrollDelta.y != 0f)
+        {
+            ZoomAround(Input.mousePosition, currentZoom * (1f + Input.mouseScrollDelta.y * 0.1f));
         }
     }
 
-    void UpdateMapSize()
+    /// <summary>Zooms so that the place under the fingers stays under them.</summary>
+    private void ZoomAround(Vector2 screenPoint, float zoom)
     {
-        // Update the map size based on the current scale
-        RectTransform rt = mapImage.rectTransform;
-        mapSize = new Vector2(
-            rt.rect.width * rt.localScale.x, 
-            rt.rect.height * rt.localScale.y
-        );
+        Vector2 fixedPoint = ToArea(screenPoint);
+        float before = currentZoom;
+        SetZoom(zoom);
+        draggedAt = Time.unscaledTime;
+        MoveMap((fixedPoint - MapRect.anchoredPosition) * (1f - currentZoom / before));
     }
 
-    // Calculate the map's position based on GPS coordinates
-    Vector2 CalculateMapPosition(float longitude, float latitude)
+    public void SetZoom(float zoom)
     {
-        float percentX = (longitude - bottomLeftGPS.x) / (topRightGPS.x - bottomLeftGPS.x);
-        float percentY = (latitude - bottomLeftGPS.y) / (topRightGPS.y - bottomLeftGPS.y);
+        currentZoom = Mathf.Clamp(zoom, minZoom, maxZoom);
+        MapRect.localScale = new Vector3(currentZoom, currentZoom, 1);
 
-        // Debuging and for testing
-        float offsetX = -(percentX * mapSize.x - (mapSize.x * mapImage.rectTransform.pivot.x));
-        float offsetY = -(percentY * mapSize.y - (mapSize.y * mapImage.rectTransform.pivot.y));
+        if (mapSprites == null || mapSprites.Count == 0) return;
+        float normalized = Mathf.InverseLerp(minZoom, maxZoom, currentZoom);
+        Sprite sprite = mapSprites[Mathf.RoundToInt(normalized * (mapSprites.Count - 1))];
+        if (mapImage.sprite != sprite) mapImage.sprite = sprite;
+    }
 
-        float offsetPercentageX = 0.0f;
-        float offsetPercentageY = -0.025f;
+    private static Vector2 ScreenSize => new Vector2(Screen.width, Screen.height);
 
-        float horizontalOffset = mapSize.x * offsetPercentageX;
-        float verticalOffset = mapSize.y * offsetPercentageY;
+    private Vector2 ToArea(Vector2 screenPoint)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(Area, screenPoint, null, out Vector2 local);
+        return local;
+    }
 
-        return new Vector2(offsetX + playerOffsetX + horizontalOffset,
-                        offsetY + playerOffsetY + verticalOffset);
+    private Vector2 ToScreen(Vector2 areaPoint) => RectTransformUtility.WorldToScreenPoint(null, Area.TransformPoint(areaPoint));
+
+    private void SimulateWalking()
+    {
+        if (!PlayerLocation.Simulated.HasValue) return;
+        var step = new Vector2(
+            (Input.GetKey(KeyCode.RightArrow) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) ? 1 : 0),
+            (Input.GetKey(KeyCode.UpArrow) ? 1 : 0) - (Input.GetKey(KeyCode.DownArrow) ? 1 : 0));
+        if (step == Vector2.zero) return;
+
+        Vector2 position = PlayerLocation.Simulated.Value;
+        float degrees = simulatedMetersPerSecond * Time.deltaTime / 111320f;
+        position.y += step.y * degrees;
+        position.x += step.x * degrees / Mathf.Cos(position.y * Mathf.Deg2Rad);
+        PlayerLocation.Simulated = position;
     }
 }

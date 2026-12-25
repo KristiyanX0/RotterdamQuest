@@ -1,13 +1,14 @@
 using UnityEngine;
 
+/// <summary>Plays the short sounds of the game. The choice of the player is remembered.</summary>
 public class SoundManager : MonoBehaviour
 {
+    private const string Key = "settings.sound";
+
     public static SoundManager Instance { get; private set; }
+    public static bool IsOn => PlayerPrefs.GetInt(Key, 1) == 1;
 
     private AudioSource audioSource;
-    public static float volume = 1.0f;
-    public static bool isSoundEnabled = true;
-    public bool isVFXEnabled = isSoundEnabled;
 
     void Awake()
     {
@@ -18,33 +19,25 @@ public class SoundManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        if (!TryGetComponent(out audioSource)) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.mute = !IsOn;
     }
 
-    void Start()
+    /// <summary>Does nothing when the scene was opened without the start screen.</summary>
+    public static void Play(AudioClip clip)
     {
-        audioSource = GetComponent<AudioSource>();
-        if (audioSource == null)
-        {
-            audioSource = gameObject.AddComponent<AudioSource>();
-        }
-    }
-
-    void Update()
-    {
-        isVFXEnabled = isSoundEnabled;
+        if (Instance != null) Instance.PlaySound(clip);
     }
 
     public void PlaySound(AudioClip clip)
     {
-        if (!isSoundEnabled || clip == null) return;
-
-        audioSource.PlayOneShot(clip, volume);
+        if (IsOn && clip != null) audioSource.PlayOneShot(clip);
     }
 
     public void ToggleSound()
     {
-        Debug.Log("Toggling sound. Current state: " + (isSoundEnabled ? "Enabled" : "Disabled"));
-        isSoundEnabled = !isSoundEnabled;
-        audioSource.mute = !isSoundEnabled;
+        PlayerPrefs.SetInt(Key, IsOn ? 0 : 1);
+        PlayerPrefs.Save();
+        audioSource.mute = !IsOn;
     }
 }

@@ -1,68 +1,113 @@
+using System;
 using System.Collections;
-using System.Collections.Generic;
+using Solo.MOST_IN_ONE;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
+/// <summary>The weapons of the player and the end of the battle.</summary>
 public class BattleManager : MonoBehaviour
 {
+    // How long a raised shield protects the player.
+    private const float ShieldSeconds = 1f;
+    private const float SecondsBeforeDefeatMessage = 1.2f;
+
     [SerializeField] private GameObject gameShield;
     [SerializeField] public GameObject sword;
-    InventoryData inventoryData;
+
     public static BattleManager Instance { get; private set; }
+
     [SerializeField] private HearthHealthManager PlayerHealth;
     [SerializeField] private HearthHealthManager EnemyHealth;
     [SerializeField] private HealthSerializableConst healthSerializableConst;
 
-    private void Awake()
-    {
-        // If an instance already exists and it's not this one, destroy this object.
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+    private Coroutine shieldRoutine;
 
-        // Assign this object as the instance and make it persist across scenes.
-        Instance = this;
-        DontDestroyOnLoad(gameObject);
+    /// <summary>Someone has won. Nobody can hit any more.</summary>
+    public bool IsOver { get; private set; }
+
+    /// <summary>There is one bottle. It is full again when the battle is tried again.</summary>
+    public bool PotionDrunk { get; private set; }
+
+    public event Action ShieldRaised;
+    public event Action PotionUsed;
+    public event Action Won;
+    public event Action Lost;
+
+    // Each battle has its own manager. Keeping the old one after a restart left it
+    // pointing at destroyed objects, so the second try could not be won.
+    private void Awake() => Instance = this;
+
+    private void OnEnable()
+    {
+        PlayerHealth.Changed += OnPlayerHealth;
+        EnemyHealth.Changed += OnEnemyHealth;
     }
 
-
-    public void EquipShield(Shield shield)
+    private void OnDisable()
     {
-        PlayerHealth.SetShieldDefense(shield.defensePower);
-        gameShield.SetActive(!gameShield.activeSelf);
-    }
-    void Update()
-    {
+        PlayerHealth.Changed -= OnPlayerHealth;
+        EnemyHealth.Changed -= OnEnemyHealth;
     }
 
-    private IEnumerator checkDefence()
+    private void OnDestroy()
     {
-        // yield return new WaitUntil(() => !gameShield.GetComponent<ObjectToggle>().isHidden);
-
-        PlayerHealth.SetShieldDefense(healthSerializableConst.shieldDefense);
-        yield return new WaitForSeconds(1f);
-        PlayerHealth.SetShieldDefense(0f);
-        gameShield.GetComponent<ObjectToggle>().Hide();
-
+        if (Instance == this) Instance = null;
     }
+
+    /// <summary>Puts the shield in the hands of the player. It protects only while it is raised.</summary>
+    public void EquipShield(Shield shield) => gameShield.SetActive(true);
 
     public void StartCheckDefence()
     {
-        if (!gameShield.GetComponent<ObjectToggle>().isHidden)
-        {
-            StartCoroutine(checkDefence());
-        }
+        if (gameShield.GetComponent<ObjectToggle>().isHidden) return;
+        if (shieldRoutine != null) StopCoroutine(shieldRoutine);
+        shieldRoutine = StartCoroutine(RaiseShield());
     }
 
-
-    public void HealPlayer(float healAmount)
+    private IEnumerator RaiseShield()
     {
+        ShieldRaised?.Invoke();
+        PlayerHealth.SetShieldDefense(healthSerializableConst.shieldDefense);
+        yield return new WaitForSeconds(ShieldSeconds);
+        PlayerHealth.SetShieldDefense(0f);
+        if (gameShield.activeInHierarchy) gameShield.GetComponent<ObjectToggle>().Hide();
+        shieldRoutine = null;
+    }
+
+    /// <summary>Drinks the potion. A healthy player keeps it for later.</summary>
+    public bool HealPlayer(float healAmount)
+    {
+        if (IsOver || PotionDrunk || PlayerHealth.currentHealth >= PlayerHealth.Max) return false;
+        PotionDrunk = true;
         PlayerHealth.Heal(healAmount);
+        PotionUsed?.Invoke();
+        return true;
     }
 
-    public void EquipWeapon(Weapon weapon)
+    public void EquipWeapon(Weapon weapon) => sword.SetActive(true);
+
+    private void OnEnemyHealth(float before, float now)
     {
-        sword.SetActive(true);
+        if (now > 0f || IsOver) return;
+        IsOver = true;
+        Won?.Invoke();
+    }
+
+    private void OnPlayerHealth(float before, float now)
+    {
+        if (now < before) Most_HapticFeedback.Generate(Most_HapticFeedback.HapticTypes.HeavyImpact);
+        if (now > 0f || IsOver) return;
+        IsOver = true;
+        Lost?.Invoke();
+        StartCoroutine(OfferAnotherTry());
+    }
+
+    private IEnumerator OfferAnotherTry()
+    {
+        yield return new WaitForSeconds(SecondsBeforeDefeatMessage);
+        GameDialog.Show("You have fallen!",
+            "The Forsaken Scholar was stronger this time. Raise your shield when he attacks and strike when he is dazed.",
+            "Try again", () => SceneFade.Load(SceneManager.GetActiveScene().name),
+            "Rest for now", () => SceneFade.Load("WelcomeScreen"));
     }
 }

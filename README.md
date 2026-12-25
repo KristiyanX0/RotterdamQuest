@@ -1,53 +1,95 @@
 # Rotterdam Quest
 
-"Rotterdam Quest" is an augmented reality mobile game that takes players on an interactive tour of the city of Rotterdam. The game combines elements of exploration, puzzle-solving, and storytelling to create an engaging and educational experience.
+![Rotterdam Quest](Store/feature-1024x500.png)
 
-## Gameplay
+A walk through the centre of Rotterdam as a pixel-art adventure for Android. The Forsaken Scholar has cursed the landmarks of the city. You follow a drawn map from statue to tavern, collect what you need, and fight him in augmented reality.
 
-Players use their mobile devices to explore the city and interact with virtual objects and characters. The game features a map that guides players to different locations, where they can complete challenges and learn about the city's history and culture.
+<p>
+  <img src="Store/screenshots/1.png" width="19%" alt="Start screen">
+  <img src="Store/screenshots/3.png" width="19%" alt="The map with the first instruction">
+  <img src="Store/screenshots/4.png" width="19%" alt="A main quest">
+  <img src="Store/screenshots/6.png" width="19%" alt="A place unveiled by a side quest">
+  <img src="Store/screenshots/8.png" width="19%" alt="The final battle">
+</p>
 
-## Features
+## The game
 
-*   **Augmented Reality:** The game uses AR technology to overlay virtual objects and characters onto the real world.
-*   **Interactive Storytelling:** The game features a branching narrative that allows players to make choices that affect the outcome of the story.
-*   **Educational Content:** The game includes information about Rotterdam's history, architecture, and cultural heritage.
-*   **Photo Mode:** Players can take photos of themselves with virtual characters and objects.
+* **A real route.** It starts at the Santa statue on Eendrachtsplein. The map follows the GPS, the pages turn when you arrive, and the walked part of the way fills with colour.
+* **Main quests.** The Trash Goblin, the Forbidden Alley of Taverns and the Iron Dragon. Each ends with a photo with its own effect and gives you something for the battle: a potion, a shield and a sword.
+* **Side quests.** Small challenges to do with friends. Each one unveils a real café, bar or shop as a diamond on the map. You can leave them at any moment.
+* **The final battle.** Raise the shield when the Scholar attacks, daze him with the special moves and strike.
+* **Made for a walk.** Progress is saved, the screen stays on, and the game can also be played without access to the location or the camera.
+* **Private.** No advertisements, purchases or accounts. The location and the photos stay on the phone. See the [privacy policy](Store/privacy-policy.md).
 
-## Technical Details
+The game is in English. The route "Bridge of the Howling Winds" is complete. The other two routes in the menu are locked, because they have no content yet.
 
-The game is built using the Unity game engine and makes use of the following technologies:
+## Run it
 
-*   **AR Foundation:** For handling augmented reality features.
-*   **LeanTween:** For creating animations and visual effects.
-*   **Native Gallery:** For saving photos to the device's gallery.
+You need [Unity Hub](https://unity.com/download) and **Unity 6.7 LTS (6000.7.1f1)** with Android Build Support.
 
-### Key Scripts
+```
+git clone https://github.com/KristiyanX0/RotterdamQuest.git
+```
 
-The project's key logic is organized into several key scripts:
+The download is large, because the three drawn maps are about 75 MB each. Add the folder in Unity Hub and open it. The first start takes a while, since Unity downloads the packages and imports the art.
 
-*   **GameManager.cs**: A singleton that manages the overall game state, including player progress and scene transitions.
-*   **ARPlacementManager.cs**: Handles the placement of AR objects in the real world, using AR Foundation's plane detection.
-*   **QuestManager.cs**: Manages the quests, tracks objectives, and triggers story events.
-*   **DialogueManager.cs**: Controls the display of dialogue and player choices during interactions with characters.
-*   **MapController.cs**: Manages the in-game map, displaying points of interest and the player's location.
-*   **PhotoCapture.cs**: Implements the photo mode functionality, allowing players to take pictures and save them to their device using Native Gallery.
+### Play in the Editor
 
-## Getting Started
+Open `Assets/Scenes/WelcomeScreen.unity` and press Play. No phone or GPS is needed: on the map you stand at the starting point, walk with the arrow keys and zoom with the mouse wheel.
 
-To get a local copy up and running follow these steps.
+### Build for Android
 
-### Prerequisites
+From the menu **Tools > Rotterdam Quest**. The results are in `Builds/`.
 
-*   Unity Hub
-*   Unity 2022.3.x or later
+| Menu | What it makes | Use it for |
+| --- | --- | --- |
+| Build Quick APK | 32-bit development build, without AR | A quick look on a phone |
+| Build Test APK | 64-bit development build | Testing everything, AR included |
+| Build Google Play Bundle | 64-bit `.aab` | Google Play |
 
-### Installation
+The game needs Android 8.0 or newer. A bundle for the store must be signed with your own key, which does not belong in this repository.
 
-1.  Clone the repo.
-2.  Open the project in Unity Hub.
-3.  Unity will download and install the necessary packages.
-4.  **Set the aspect ratio to 1080:2400 in your build settings!!!** 
-5.  Build for your target device (Android).
+## Test it
 
-**NOTE: If you don't set the correct aspect ratio, the UI elements will appear stretched.**
+* **Automatic tests:** Window > General > Test Runner > EditMode.
+* **Robots,** in Tools > Rotterdam Quest. They save pictures in `Builds/AutoPlay`:
+  * *Play the Game Automatically* plays from start to end.
+  * *Look at All Screen Sizes* opens the pages on five kinds of screens.
+  * *Play Without Following the Way* presses random things, turns back and leaves quests halfway.
 
+## Find your way in the code
+
+Everything is in `Assets/scripts`.
+
+| Part | Start with |
+| --- | --- |
+| Steps of the quest and saving | `SequenceManager`, `GameProgress`, `QuestRoute` (the coordinates), `QuestNavigator` |
+| Map and location | `DynamicMapController`, `GeoMap`, `PlayerLocation`, `RouteFill` |
+| Side quests and diamonds | `SideQuestQuestion`, `MapMarkerManager`, `MarkerImage` |
+| Camera and photos | `PhoneCamera`, `CameraPanelManager`, `SwordFromStone` |
+| Battle | `ARPrefabPlacer`, `EnemyInteraction`, `BattleManager`, `BattleSounds` |
+| Pages, dialogs, back gesture | `SceneFade`, `PageFade`, `GameDialog`, `BackButton`, `ScreenFit` |
+
+Good to know before changing something:
+
+* The pages are drawn for 1080 x 2400, and `ScreenFit` makes them fit on other screens.
+* Open scenes with `SceneFade.Load`, and keep the screen on with `ScreenAwake.Keep`. Changing `Screen.sleepTimeout` while the game closes crashes it on Android.
+* A new city needs its map and its corners in `GeoMap`.
+
+The game uses AR Foundation with ARCore, LeanTween, Native Gallery and MOST Haptic Feedback.
+
+## Google Play
+
+The texts, pictures and answers for the store are in [`Store/`](Store). What is still missing before the release is in [`Store/OSTAVA.md`](Store/OSTAVA.md) (in Bulgarian).
+
+## Credits
+
+A game by **Mila Paparizova** and **Kristiyan Semerdzhiev**.
+
+* Producing, creative direction, design, art and animation: Mila Paparizova
+* Programming: Kristiyan Semerdzhiev
+* Co-producing: Venetia Theodosiou
+* Marketing consulting: Aleksandra Garcheva
+* Music and sound effects: Pixabay
+
+The testers and everybody else who helped are in the credits of the game.

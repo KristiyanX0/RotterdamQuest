@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class InventoryManager : MonoBehaviour
@@ -8,27 +5,27 @@ public class InventoryManager : MonoBehaviour
     public static InventoryManager instance;
     public InventoryData inventoryData;
     public InventoryUI inventoryUI;
-    public Action<Item> AddItemToInventory;
-    public Action<List<Item>> syncInventory;
 
     void Awake()
     {
-        if (instance == null)
-            instance = this;
+        if (instance == null) instance = this;
+        inventoryData.Load();
     }
 
-    void Start()
+    void Start() => Refresh();
+
+    public void AddItemToInventory(Item item)
     {
-        AddItemToInventory += inventoryData.AddItem;
-        AddItemToInventory += inventoryUI.UpdateInventoryUI;
-
-        AddItemToInventory += SyncInventory;
-        SyncInventory(null);
+        inventoryData.AddItem(item);
+        Refresh();
     }
 
-    void SyncInventory(Item item)
+    /// <summary>Reads the saved items again, for example after starting over.</summary>
+    public void Reload()
     {
-        // item should not be used here
-        inventoryUI.SyncInventory(inventoryData.inventory);
+        inventoryData.Load();
+        Refresh();
     }
+
+    private void Refresh() => inventoryUI.SyncInventory(inventoryData.inventory);
 }

@@ -1,15 +1,14 @@
-using System;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "NewShield", menuName = "Inventory/Shield")]
 public class Shield : Item
 {
     public int defensePower;
-    
 
-    public override void Use()
+    public override bool Use()
     {
-        Debug.Log("Equipped " + itemName + " with " + defensePower + " defense power.");
+        if (BattleManager.Instance == null) return false;
         BattleManager.Instance.EquipShield(this);
+        return true; // it is in the hand now
     }
 }

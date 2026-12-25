@@ -5,9 +5,5 @@ public class Potion : Item
 {
     public int healAmount;
 
-    public override void Use()
-    {
-        Debug.Log("Drank potion, healing for " + healAmount);
-        BattleManager.Instance.HealPlayer(healAmount);
-    }
+    public override bool Use() => BattleManager.Instance != null && BattleManager.Instance.HealPlayer(healAmount);
 }

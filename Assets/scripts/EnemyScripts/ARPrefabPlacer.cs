@@ -1,7 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
-using UnityEngine.EventSystems;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation; // For ARRaycastManager
 using UnityEngine.XR.ARSubsystems;
 
@@ -18,62 +18,55 @@ public class ARPrefabPlacer : MonoBehaviour
     private Quaternion placementRotation; // Current placement rotation
     private static readonly List<ARRaycastHit> hits = new List<ARRaycastHit>(); // Store raycast hits
 
-    private const float placementIndicatorSizeX = 0.6593134f;
-    private const float placementIndicatorSizeY = 0.8290713f;
+    private static readonly Color NightSky = new Color(0.02f, 0.11f, 0.2f);
 
     private GameObject placedPrefab;
+    private static bool toldAboutCamera;
 
     void Start() 
     {
+        // Google no longer has AR for 32-bit games: starting it closes the quick test build.
+        if (Application.platform == RuntimePlatform.Android && System.IntPtr.Size == 4) StopAR();
+        else StartCoroutine(CheckCameraAccess());
+        arCamera.backgroundColor = NightSky; // seen only when the camera is closed
+        ScreenAwake.Keep(true); // the player looks around without touching the screen
         placementIndicator.SetActive(true);
         placementIndicator.transform.position = fallbackTransform.position;
         placementIndicator.transform.rotation = fallbackTransform.rotation;
         placementIndicator.transform.localScale = prefab.transform.localScale;
     }
 
+    void OnDestroy() => ScreenAwake.Keep(false);
+
     void Update()
     {
-        // Continuously check for a valid placement position
-        // if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began)
-        // {
-        //     if (IsTouchOverUIObject(Input.GetTouch(0).position))
-        //     {
-        //         Debug.LogWarning("Touch is over UI object");
-        //         return; // Ignore touch if it's over a UI object
-        //     }
-            isPlacementValid = TryGetPlacementPosition(out placementPosition, out placementRotation);
-        // }
+        if (placedPrefab != null)
+        {
+            placementIndicator.SetActive(false);
+            return; // the search for a surface is slow and not needed any more
+        }
 
-        if (isPlacementValid && placedPrefab == null)
+        isPlacementValid = TryGetPlacementPosition(out placementPosition, out placementRotation);
+
+        if (isPlacementValid)
         {
             placementIndicator.SetActive(true);
             placementIndicator.transform.position = placementPosition + new Vector3(0, placementIndicator.GetComponent<Collider>().bounds.extents.y, 0);
             placementIndicator.transform.rotation = placementRotation;
-            // placementIndicator.transform.localScale = new Vector3(placementIndicatorSizeX, placementIndicatorSizeY, placementIndicatorSizeX);
-        }
-
-        if (placedPrefab != null)
-        {
-            placementIndicator.SetActive(false);
         }
     }
 
     private bool TryGetPlacementPosition(out Vector3 position, out Quaternion rotation)
     {
-        // Perform AR raycast from the center of the screen
-        if (Application.platform == RuntimePlatform.Android)
+        // Look for a surface under the center of the screen. Finds nothing where AR does not run.
+        var screenCenter = new Vector2(Screen.width / 2f, Screen.height / 2f);
+        if (arRaycastManager.Raycast(screenCenter, hits, TrackableType.PlaneWithinPolygon))
         {
-
-            Vector2 screenCenter = new Vector2(Screen.width / 2, Screen.height / 2);
-
-            if (arRaycastManager.Raycast(screenCenter, hits, TrackableType.PlaneWithinPolygon))
-            {
-                position = hits[0].pose.position;
-                rotation = hits[0].pose.rotation;
-                return true;
-            }
+            position = hits[0].pose.position;
+            rotation = hits[0].pose.rotation;
+            return true;
         }
-        
+
         position = Vector3.zero;
         rotation = Quaternion.identity;
         return false;
@@ -81,22 +74,38 @@ public class ARPrefabPlacer : MonoBehaviour
 
     public void TogglePrefab()
     {
-        placedPrefab = Instantiate(prefab, placementIndicator.transform.position, placementIndicator.transform.rotation );
+        if (placedPrefab != null) return; // two enemies would share one health bar
+        placedPrefab = Instantiate(prefab, placementIndicator.transform.position, placementIndicator.transform.rotation);
     }
 
-    // Method to check if the current input is over a UI element
-    private bool IsTouchOverUIObject(Vector2 screenPosition)
+    // AR asks for the camera by itself. If the player refuses, the screen stays black, so explain why.
+    private IEnumerator CheckCameraAccess()
     {
+        yield return new WaitForSecondsRealtime(3f);
+        while (!Application.isFocused) yield return null; // the system dialog is still open
+        yield return new WaitForSecondsRealtime(1f);
+        if (DevicePermissions.Has(DevicePermissions.Kind.Camera)) yield break;
 
-        PointerEventData pointerEventData = new PointerEventData(EventSystem.current)
-        {
-            position = screenPosition
-        };
+        // Without the camera AR only logs an error in every frame. The battle is loaded again when it is allowed.
+        StopAR();
 
-        List<RaycastResult> raycastResults = new List<RaycastResult>();
-        EventSystem.current.RaycastAll(pointerEventData, raycastResults);
-        Debug.LogWarning("Raycast results count: " + raycastResults.Count);
-        return raycastResults.Count > 0;
+        if (toldAboutCamera) yield break;
+        toldAboutCamera = true; // not again after every lost battle
+
+        GameDialog.Show("The camera is closed",
+            "With the camera the final battle happens around you. You can allow it in the settings, or fight without it.",
+            "Open settings", DevicePermissions.OpenAppSettings,
+            "Fight without it", null,
+            () => DevicePermissions.Has(DevicePermissions.Kind.Camera), ReloadBattle);
     }
 
+    private void StopAR()
+    {
+        var session = FindAnyObjectByType<ARSession>();
+        if (session != null) session.enabled = false;
+        var cameraManager = arCamera.GetComponent<ARCameraManager>();
+        if (cameraManager != null) cameraManager.enabled = false;
+    }
+
+    private static void ReloadBattle() => SceneFade.Load(SceneManager.GetActiveScene().name);
 }

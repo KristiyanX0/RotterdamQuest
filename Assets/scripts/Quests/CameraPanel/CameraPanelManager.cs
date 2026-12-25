@@ -1,8 +1,9 @@
-using UnityEngine;
-using UnityEngine.UI;
-using System.IO;
+using System.Collections;
 using System.Collections.Generic;
-using UnityEngine.Events; // Added for List<GameObject>
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 
 public class CameraPanelManager : MonoBehaviour
 {
@@ -13,156 +14,132 @@ public class CameraPanelManager : MonoBehaviour
     private CameraEffects cameraEffects; // Reference to our effects manager
     [SerializeField]
     private bool applyEffectWhenCapturing = true; // Whether to apply effect when capturing
-    [SerializeField] // Add this field to specify UI elements to hide
+    [SerializeField] // UI elements that must not be in the picture
     private List<GameObject> elementsToHideOnCapture = new List<GameObject>();
-    
-    private RawImage cameraDisplay; // UI element to display the camera feed
-    private WebCamTexture webCamTexture; // Texture to display camera data
-    private RectTransform cameraDisplayRectTransform;
     public UnityEvent onCaptureImage; // UnityEvent to trigger after capturing image
 
-    void Start()
+    private PhoneCamera phoneCamera;
+    private bool isCapturing;
+    private PhotoPreview preview;
+
+    // The question after the photo: small, low and see-through, so that the photo stays visible.
+    private const float QuestionScale = 0.72f;
+    private const float QuestionHeight = 0.13f; // of the screen
+    private const float QuestionOpacity = 0.55f;
+
+    // The panel is opened and closed many times, and only one screen can hold the camera.
+    void OnEnable()
     {
-        cameraDisplay = cameraDisplayObject.GetComponent<RawImage>();
-        cameraDisplayRectTransform = cameraDisplayObject.GetComponent<RectTransform>();
+        ResetButtons();
         StartCamera();
+    }
+
+    void OnDisable()
+    {
+        StopCamera();
+        ClosePreview();
+        isCapturing = false;
+    }
+
+    // Whoever left after a photo finds the camera again, and not the question about the old photo.
+    private void ResetButtons()
+    {
+        Transform question = transform.Find("AnotherOne"), buttons = transform.Find("buttons");
+        if (question != null) question.gameObject.SetActive(false);
+        if (buttons != null) buttons.gameObject.SetActive(true);
+    }
+
+    /// <summary>Answers the question after the photo with yes: back to the camera. False when it is not asked.</summary>
+    public bool TakeAnother()
+    {
+        Transform question = transform.Find("AnotherOne");
+        if (question == null || !question.gameObject.activeSelf) return false;
+        question.Find("Buttons/YES").GetComponent<Button>().onClick.Invoke();
+        ClosePreview();
+        return true;
     }
 
     public void StartCamera()
     {
-        webCamTexture = new WebCamTexture(2400, 1080, 60);
-        cameraDisplay.texture = webCamTexture;
-        webCamTexture.Play();
-        AdjustCameraRotation();
-        Debug.Log("Camera started.");
+        if (phoneCamera == null) phoneCamera = new PhoneCamera(cameraDisplayObject.GetComponent<RawImage>());
+        StartCoroutine(phoneCamera.Open());
     }
+
+    public void StopCamera() => phoneCamera?.Close();
 
     public void CaptureImage()
     {
-        if (webCamTexture != null && webCamTexture.isPlaying)
-        {   
-            // Turn on effect if it should be applied when capturing
-            bool effectWasEnabled = false;
-            if (cameraEffects != null && applyEffectWhenCapturing)
-            {
-                effectWasEnabled = cameraEffects.IsEffectEnabled();
-                cameraEffects.EnableEffect(true);
-            }
-            
-            // Small delay to ensure the effect is visible in the capture
-            StartCoroutine(CaptureAfterDelay(0.1f, effectWasEnabled, elementsToHideOnCapture)); // Pass the list here
-        }
-        else
+        if (isCapturing) return;
+        if (!phoneCamera.IsPlaying)
         {
-            Debug.LogError("Camera feed is not active!");
+            // No camera or no permission: the quest was done in the street, so it still counts.
+            onCaptureImage.Invoke();
+            return;
         }
+        StartCoroutine(Capture());
     }
 
-    public void CaptureImageCallback()
+    public void CaptureImageCallback() => CaptureImage();
+
+    private IEnumerator Capture()
     {
-        CaptureImage();
-    }
-    
-    private System.Collections.IEnumerator CaptureAfterDelay(float delay, bool previousEffectState, List<GameObject> elementsToHide)
-    {
-        // Store the original active states of the elements to hide
-        Dictionary<GameObject, bool> originalActiveStates = new Dictionary<GameObject, bool>();
-        if (elementsToHide != null)
+        isCapturing = true;
+
+        bool useEffect = cameraEffects != null && applyEffectWhenCapturing;
+        bool effectWasEnabled = useEffect && cameraEffects.IsEffectEnabled();
+        if (useEffect) cameraEffects.EnableEffect(true);
+
+        var hidden = new List<GameObject>();
+        // The settings come from the first scene, so the button of this scene in the list is not the visible one.
+        foreach (GameObject element in elementsToHideOnCapture.Append(GameObject.Find("SettingsButton")))
         {
-            foreach (var element in elementsToHide)
-            {
-                if (element != null)
-                {
-                    originalActiveStates[element] = element.activeSelf;
-                    element.SetActive(false);
-                }
-            }
+            if (element == null || !element.activeSelf) continue;
+            element.SetActive(false);
+            hidden.Add(element);
         }
 
-        // Wait for effect to be visible if one is being applied
-        if (cameraEffects != null && applyEffectWhenCapturing && cameraEffects.IsEffectEnabled() != true) {
-             yield return new WaitForSeconds(delay);
-        }
-
-        // Wait for the end of the frame to ensure all UI and camera view is rendered
+        // Everything on the screen has to be drawn without the buttons first.
         yield return new WaitForEndOfFrame();
 
-        // Create a texture to hold the screenshot
-        Texture2D screenShot = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+        Texture2D screenShot = ScreenCapture.CaptureScreenshotAsTexture();
+        galleryService.GetComponent<GalleryService>().saveImage(screenShot);
+        ShowPreview(screenShot);
 
-        // Read the pixels from the screen
-        // Note: If your game view is not full screen, you might need to adjust the Rect
-        // to capture only the relevant part of the screen.
-        screenShot.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
-        screenShot.Apply(); // Apply changes to the texture
+        if (useEffect) cameraEffects.EnableEffect(effectWasEnabled);
+        hidden.ForEach(element => element.SetActive(true));
 
-        // Get the GalleryService component
-        var galleryComponent = galleryService.GetComponent<GalleryService>();
-        if (galleryComponent == null)
-        {
-            // This line might be problematic if galleryService is not already an initialized GameObject
-            // Consider ensuring galleryService is a prefab or properly set up if it can be null.
-            galleryComponent = galleryService.AddComponent<GalleryService>();
-        }
-        
-        // Save the combined screenshot (camera feed + UI)
-        galleryComponent.saveImage(screenShot);
-        
-        // Restore previous effect state if needed
-        if (cameraEffects != null && applyEffectWhenCapturing)
-        {
-            cameraEffects.EnableEffect(previousEffectState);
-        }
-
-        // Restore the original active states of the hidden elements
-        if (elementsToHide != null)
-        {
-            foreach (var element in elementsToHide)
-            {
-                if (element != null && originalActiveStates.ContainsKey(element))
-                {
-                    element.SetActive(originalActiveStates[element]);
-                }
-            }
-        }
-
-
-        onCaptureImage.Invoke(); // Trigger the UnityEvent after capturing the image
+        isCapturing = false;
+        onCaptureImage.Invoke();
     }
 
-    public void StopCamera()
+    private void ShowPreview(Texture2D photo)
     {
-        if (webCamTexture != null)
-        {
-            webCamTexture.Stop();
-            Debug.Log("Camera stopped.");
-        }
+        ClosePreview();
+        preview = PhotoPreview.Show(transform, photo);
+
+        var question = transform.Find("AnotherOne") as RectTransform;
+        if (question == null) return;
+        question.SetAsLastSibling(); // in front of the photo
+        var background = (RectTransform)question.Find("Image");
+        background.GetComponent<Image>().color = new Color(0f, 0.08f, 0.14f, QuestionOpacity);
+        question.localScale = Vector3.one * QuestionScale;
+        float middle = background.anchoredPosition.y * question.lossyScale.y; // the box is not in the middle of its parent
+        question.position = new Vector3(Screen.width / 2f, Screen.height * QuestionHeight - middle, question.position.z);
+
+        // One more photo: back to the live camera. "No" closes the whole page.
+        Button again = question.Find("Buttons/YES").GetComponent<Button>();
+        again.onClick.RemoveListener(ClosePreview);
+        again.onClick.AddListener(ClosePreview);
+    }
+
+    private void ClosePreview()
+    {
+        if (preview != null) preview.Close();
+        preview = null;
     }
 
     public void ToggleEffect()
     {
-        if (cameraEffects != null)
-        {
-            cameraEffects.ToggleEffect();
-        }
-    }
-
-    void AdjustCameraRotation()
-    {
-        if (webCamTexture != null)
-        {
-            // Get the rotation angle from the WebCamTexture
-            int videoRotationAngle = webCamTexture.videoRotationAngle;
-
-            // Adjust the rotation of the RawImage to match the camera feed
-            cameraDisplayRectTransform.rotation = Quaternion.Euler(0, 0, -videoRotationAngle);
-
-            // Flip the image if needed based on WebCamTexture's videoVerticallyMirrored property
-            cameraDisplayRectTransform.localScale = new Vector3(
-                webCamTexture.videoVerticallyMirrored ? -1 : 1,
-                1,
-                1
-            );
-        }
+        if (cameraEffects != null) cameraEffects.ToggleEffect();
     }
 }

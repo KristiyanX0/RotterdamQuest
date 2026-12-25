@@ -1,70 +1,52 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using UnityEngine;
-using UnityEngine.Events;
 
 public class HearthHealthManager : MonoBehaviour
 {
-    private Action<float> updateHealth;
     [SerializeField]
     private HearthHealthBar healthBar;
-    public float currentHealth;// { get; private set; } // for debuging purposes I make it public
-    private float maxHealthAmount;
-    private float singleHit { get; set; }
-    private float singleHeal { get; set; }
-    private float shieldDefense; // Shield defense value
+
+    public float currentHealth; // public so it can be watched in the Inspector
 
     [SerializeField]
     private HealthSerializableConst healthSerializableConst;
 
-    void Start()
-    {
-        maxHealthAmount = healthSerializableConst.maxHealthAmount;
-        singleHit = healthSerializableConst.singleHit;
-        singleHeal = healthSerializableConst.singleHeal;
-        shieldDefense = healthSerializableConst.shieldDefense;
-        
-        currentHealth = maxHealthAmount;
+    private float shieldDefense; // zero until the shield is raised
 
-        updateHealth += healthBar.SetHealth;
+    /// <summary>Called with the health before and after every change.</summary>
+    public event Action<float, float> Changed;
+
+    /// <summary>The raised shield stopped a hit.</summary>
+    public event Action Blocked;
+
+    public bool IsEmpty => currentHealth <= 0f;
+    public float Max => healthSerializableConst.maxHealthAmount;
+
+    // Awake, because the enemy checks the health in its first frame.
+    void Awake()
+    {
+        currentHealth = healthSerializableConst.maxHealthAmount;
     }
 
     public void TakeDamage(float damage)
     {
-        float DamageToBeTaken = Math.Clamp(damage - shieldDefense, 0f, currentHealth);
-        setHealth(currentHealth - DamageToBeTaken);
+        if (damage > 0f && damage <= shieldDefense) Blocked?.Invoke();
+        setHealth(currentHealth - Mathf.Max(damage - shieldDefense, 0f));
     }
 
-    public void TakeDamage()
-    {
-        TakeDamage(singleHit);
-    }
+    public void TakeDamage() => TakeDamage(healthSerializableConst.singleHit);
 
-    public void Heal(float healAmount)
-    {
-        float HealthToBeAdded = Mathf.Clamp(healAmount, 0f, maxHealthAmount - currentHealth);
-        setHealth(currentHealth + HealthToBeAdded);
-    }
+    public void Heal(float healAmount) => setHealth(currentHealth + Mathf.Max(healAmount, 0f));
 
-    public void Heal()
-    {
-        Heal(singleHeal);
-    }
+    public void Heal() => Heal(healthSerializableConst.singleHeal);
 
-    public void SetShieldDefense(float defense)
-    {
-        shieldDefense = defense;
-    }
-
-    public void RemoveShieldDefense(float defense)
-    {
-        shieldDefense = defense;
-    }
+    public void SetShieldDefense(float defense) => shieldDefense = defense;
 
     private void setHealth(float health)
     {
-        currentHealth = health;
-        updateHealth?.Invoke(currentHealth);
+        float before = currentHealth;
+        currentHealth = Mathf.Clamp(health, 0f, healthSerializableConst.maxHealthAmount);
+        healthBar.SetHealth(currentHealth);
+        if (currentHealth != before) Changed?.Invoke(before, currentHealth);
     }
 }

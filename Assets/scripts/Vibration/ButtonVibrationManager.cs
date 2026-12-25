@@ -34,8 +34,9 @@ public class ButtonVibrationManager : MonoBehaviour
     private void SubscribeAllButtons()
     {
 #if UNITY_ANDROID || UNITY_IOS // Добра практика е да работи и на iOS
+        _subscribedButtons.RemoveWhere(button => button == null); // of scenes that are closed
         // Find all Buttons in the active scene
-        Button[] buttons = FindObjectsOfType<Button>(true);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         foreach (var btn in buttons)
         {
             if (_subscribedButtons.Add(btn))

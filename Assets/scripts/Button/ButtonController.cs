@@ -1,43 +1,32 @@
-using System;
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
-using Unity.VisualScripting;
+using System.Linq;
 using UnityEngine;
-using UnityEngine.UI;
 
+/// <summary>Hides the given buttons on steps with one of the tags, for example on full-screen pages.</summary>
 public class ButtonController : MonoBehaviour
 {
-    // Assign these in the Inspector
+    private const string FullScreenTag = "FullScreen";
+
     public SequenceManager manager;
-    public List<String> tags;
+    public List<string> tags;
     public List<GameObject> buttonsToToggle;
+
+    private bool? shown;
 
     private void Update()
     {
-        // Check if the GameObject this script is attached to is active
-        if (tags.Contains(manager.GameObjectElement[manager.getIndex()].tag))
-        {
-            SetInactive();
-        }
-        else
-        {
-            SetActive();
-        }
+        bool show = !MustHide(manager.GameObjectElement[manager.getIndex()]);
+        if (show == shown && buttonsToToggle.All(button => button.activeSelf == show)) return;
+        shown = show;
+        buttonsToToggle.ForEach(button => button.SetActive(show));
     }
 
-    private void SetActive()
+    private bool MustHide(GameObject step)
     {
-        foreach (GameObject button in buttonsToToggle)
-        {
-            button.SetActive(true);
-        }
-    }
-
-    private void SetInactive()
-    {
-        foreach (GameObject button in buttonsToToggle)
-        {
-            button.SetActive(false);
-        }
+        if (tags.Contains(step.tag)) return true;
+        // The last two pages of a side quest cover the whole screen too.
+        return tags.Contains(FullScreenTag)
+            && step.TryGetComponent(out SideQuestQuestion sideQuest)
+            && (sideQuest.wellDonePanel.activeSelf || sideQuest.rewardPanel.activeSelf);
     }
 }

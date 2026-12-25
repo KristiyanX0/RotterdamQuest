@@ -11,6 +11,9 @@ public class QuestNavigator : MonoBehaviour
     [Tooltip("Time to read a page before it can turn by itself.")]
     [SerializeField] private float minimumReadingSeconds = 8f;
 
+    // Between high buildings phones are 30-50 m unsure. With only the approximate location it is kilometres.
+    private const float WorstAccuracyMeters = 60f;
+
     private SequenceManager sequence;
     private ArrowController tutorialHand;
     private int shownStep = -1;
@@ -39,7 +42,7 @@ public class QuestNavigator : MonoBehaviour
         if (tutorialHand != null && tutorialHand.gameObject.activeInHierarchy) return;
         if (GameDialog.IsOpen || Time.time - shownSince < minimumReadingSeconds) return;
         if (!PlayerLocation.TryGet(out float longitude, out float latitude)) return;
-        if (!HasArrived(step, longitude, latitude)) return;
+        if (!HasArrived(step, longitude, latitude, PlayerLocation.Accuracy)) return;
 
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
         Most_HapticFeedback.Generate(Most_HapticFeedback.HapticTypes.Success);
@@ -47,10 +50,10 @@ public class QuestNavigator : MonoBehaviour
         sequence.GoForward();
     }
 
-    public static bool HasArrived(int step, float longitude, float latitude)
+    public static bool HasArrived(int step, float longitude, float latitude, float accuracy)
     {
         Vector2? end = QuestRoute.EndOf(step);
-        return end.HasValue
+        return end.HasValue && accuracy <= WorstAccuracyMeters
             && QuestRoute.MetersBetween(new Vector2(longitude, latitude), end.Value) <= QuestRoute.ArrivalMeters;
     }
 }

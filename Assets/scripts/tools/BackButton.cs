@@ -10,14 +10,12 @@ public class BackButton : MonoBehaviour
     // Pages opened from the settings. They are created with the names of their prefabs.
     private static readonly string[] Pages = { "CanvasCredits", "CanvasHowToPlay" };
 
-    private static GameDialog _question;
+    // What lies over the page closes with its own button, the topmost first.
+    private static readonly string[] Overlays = { "HintButtonIn", "InventoryButtonInside", "BackButton" };
+    private static readonly string[] CameraArrow = { "FailButton" };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void Create()
-    {
-        _question = null;
-        DontDestroyOnLoad(new GameObject("BackButton", typeof(BackButton)));
-    }
+    private static void Create() => DontDestroyOnLoad(new GameObject("BackButton", typeof(BackButton)));
 
     private void Update()
     {
@@ -28,8 +26,8 @@ public class BackButton : MonoBehaviour
     {
         if (GameDialog.IsOpen)
         {
-            // Other messages need an answer, for example whether to continue the quest.
-            if (_question != null) GameDialog.Close();
+            // Some messages need an answer, for example whether to continue the quest.
+            GameDialog.Skip();
             return;
         }
 
@@ -61,7 +59,38 @@ public class BackButton : MonoBehaviour
             return;
         }
 
-        _question = GameDialog.Show("Leave the adventure?", "Your quest will wait where you left it.",
-            "Stay", null, "Leave", ExitGame.ExitApplication);
+        if (PressOneOf(Overlays)) return;
+
+        var camera = FindAnyObjectByType<CameraPanelManager>();
+        if (camera != null && camera.TakeAnother()) return;
+
+        var sideQuest = FindAnyObjectByType<SideQuestQuestion>();
+        if (sideQuest != null && sideQuest.SelectedSideQuest.activeSelf)
+        {
+            sideQuest.BackToSideQuestQuestion();
+            return;
+        }
+        if (sideQuest != null && sideQuest.sideQuestQuestions.activeSelf)
+        {
+            sideQuest.AskToLeave();
+            return;
+        }
+
+        if (PressOneOf(CameraArrow)) return;
+
+        GameDialog.Show("Leave the adventure?", "Your quest will wait where you left it.",
+            "Stay", null, "Leave", ExitGame.ExitApplication).CanBeSkipped = true;
+    }
+
+    private static bool PressOneOf(string[] names)
+    {
+        foreach (string name in names)
+            foreach (Button button in FindObjectsByType<Button>())
+            {
+                if (button.name != name || !button.IsInteractable()) continue;
+                button.onClick.Invoke();
+                return true;
+            }
+        return false;
     }
 }

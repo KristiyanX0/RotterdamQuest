@@ -4,6 +4,8 @@ using UnityEngine.UI;
 
 public class SideQuestQuestion : MonoBehaviour
 {
+    private const string NextQuestTag = "NewStart";
+
     public SideQuestRewardsData rewardsData;
 
     public GameObject sideQuestQuestions;
@@ -30,6 +32,11 @@ public class SideQuestQuestion : MonoBehaviour
         ShowOnly(SelectedSideQuest);
         getImageLoader().SetImage(index);
     }
+
+    /// <summary>Called by the arrow on the list. Leaving means going on without the reward.</summary>
+    public void AskToLeave() =>
+        GameDialog.Show("Leave the side quest?", "The adventure goes on, but the hidden place stays hidden.",
+            "Stay", null, "Leave", () => FindAnyObjectByType<JumpToTag>().JumpToNextTag(NextQuestTag)).CanBeSkipped = true;
 
     public void ShowWellDone() => ShowOnly(wellDonePanel);
 

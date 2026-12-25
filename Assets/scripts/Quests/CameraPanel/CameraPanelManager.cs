@@ -28,13 +28,35 @@ public class CameraPanelManager : MonoBehaviour
     private const float QuestionOpacity = 0.55f;
 
     // The panel is opened and closed many times, and only one screen can hold the camera.
-    void OnEnable() => StartCamera();
+    void OnEnable()
+    {
+        ResetButtons();
+        StartCamera();
+    }
 
     void OnDisable()
     {
         StopCamera();
         ClosePreview();
         isCapturing = false;
+    }
+
+    // Whoever left after a photo finds the camera again, and not the question about the old photo.
+    private void ResetButtons()
+    {
+        Transform question = transform.Find("AnotherOne"), buttons = transform.Find("buttons");
+        if (question != null) question.gameObject.SetActive(false);
+        if (buttons != null) buttons.gameObject.SetActive(true);
+    }
+
+    /// <summary>Answers the question after the photo with yes: back to the camera. False when it is not asked.</summary>
+    public bool TakeAnother()
+    {
+        Transform question = transform.Find("AnotherOne");
+        if (question == null || !question.gameObject.activeSelf) return false;
+        question.Find("Buttons/YES").GetComponent<Button>().onClick.Invoke();
+        ClosePreview();
+        return true;
     }
 
     public void StartCamera()

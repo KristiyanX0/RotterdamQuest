@@ -34,6 +34,7 @@ public class TutorialManagerQueue : MonoBehaviour
             // Wait until the activatedObject is active in hierarchy
             yield return new WaitUntil(() => tutorialQueue.ToList().Any(x => x.data.activatedObject.activeInHierarchy));
             var currentTutorial = tutorialQueue.Find(x => x.data.activatedObject.activeInHierarchy);
+            if (currentTutorial == null) continue; // the page was closed again in the meantime
 
             currentTutorial.state = TutorialDataWrapper.StateOfTutorial.Active;
             arrow.Show(currentTutorial.data);
@@ -46,6 +47,7 @@ public class TutorialManagerQueue : MonoBehaviour
                 || !currentTutorial.data.activatedObject.activeInHierarchy // the player is already somewhere else
             );
 
+            GlobalInteractionManager.Forget(currentTutorial.data.targetObject);
             arrow.Hide();
             currentTutorial.state = TutorialDataWrapper.StateOfTutorial.Finished;
             tutorialQueue.Remove(currentTutorial); // Remove the completed tutorial step

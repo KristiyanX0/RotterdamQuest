@@ -14,6 +14,14 @@ public class GameDialog : MonoBehaviour
 
     public static bool IsOpen => _current != null;
 
+    /// <summary>The back button of the phone may close it without an answer.</summary>
+    public bool CanBeSkipped { get; set; }
+
+    public static void Skip()
+    {
+        if (_current != null && _current.CanBeSkipped) Close();
+    }
+
     /// <summary>The font of the game.</summary>
     public static TMP_FontAsset Font => Resources.Load<TMP_FontAsset>("Fonts & Materials/Adventurer SDF");
 

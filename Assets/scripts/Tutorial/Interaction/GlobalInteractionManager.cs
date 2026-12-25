@@ -45,6 +45,9 @@ public static class GlobalInteractionManager
         if (Listening.Remove(obj)) Touched.Add(obj);
     }
 
+    /// <summary>The hand does not point at it any more.</summary>
+    public static void Forget(GameObject obj) => Listening.Remove(obj);
+
     public static bool WasInteracted(GameObject obj) => Touched.Contains(obj);
 
     /// <summary>Called every frame.</summary>

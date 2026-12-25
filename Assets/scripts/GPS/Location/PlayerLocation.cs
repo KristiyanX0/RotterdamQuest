@@ -52,6 +52,9 @@ public class PlayerLocation : MonoBehaviour
         if (--_instance._users == 0) _instance.Shutdown();
     }
 
+    /// <summary>How many metres the phone may be away from the position it gives.</summary>
+    public static float Accuracy => Simulated.HasValue ? 0f : Input.location.lastData.horizontalAccuracy;
+
     public static bool TryGet(out float longitude, out float latitude)
     {
         if (Simulated.HasValue)

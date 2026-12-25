@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 /// Unity.exe -executeMethod AutoPlay.Play
 /// </summary>
 [InitializeOnLoad]
-public static class AutoPlay
+public static partial class AutoPlay
 {
     private const string Key = "RotterdamQuest.AutoPlay";
     private const string Folder = "Builds/AutoPlay";
@@ -75,7 +75,9 @@ public static class AutoPlay
         Application.logMessageReceived += OnLog;
         bool screens = SessionState.GetBool(Key + ".Screens", false);
         SessionState.SetBool(Key + ".Screens", false);
-        Running.Push(screens ? Screens() : onlyBattle ? OnlyBattle() : WholeGame());
+        bool chaos = SessionState.GetBool(Key + ".Chaos", false);
+        SessionState.SetBool(Key + ".Chaos", false);
+        Running.Push(chaos ? Chaos() : screens ? Screens() : onlyBattle ? OnlyBattle() : WholeGame());
         EditorApplication.update += Step;
     }
 
@@ -166,6 +168,7 @@ public static class AutoPlay
         yield return Picture("first start");
         GameDialog.Close();
         PrivacyNotice.Seen = true;
+        yield return Details();
         foreach (int id in Enumerable.Range(1, 10)) GameProgress.AddMarker(id);
         yield return SidePages("phone");
         yield return Tutorial();
@@ -224,6 +227,42 @@ public static class AutoPlay
             }
         }
         yield return Picture("after the tutorial");
+    }
+
+    /// <summary>What only shows after a touch: the sign of a diamond, leaving a side quest, the sword in the stone.</summary>
+    private static IEnumerator Details()
+    {
+        GameProgress.Reset();
+        SceneManager.LoadScene("IN_GAME_SCENE");
+        yield return 0.8f;
+        var sequence = Object.FindAnyObjectByType<SequenceManager>();
+        var map = Object.FindAnyObjectByType<DynamicMapController>();
+        sequence.GoToIndex(12);
+        MapMarkerSpawner.instance.SpawnMarker(3);
+        MarkerImage diamond = Object.FindObjectsByType<MarkerImage>()[0];
+        foreach (float zoom in new[] { map.minZoom, 1.25f, map.maxZoom })
+        {
+            map.SetZoom(zoom);
+            yield return 0.3f;
+            diamond.Open();
+            yield return Picture("diamond sign zoom " + zoom * 100);
+            diamond.Close();
+            yield return Picture("diamond zoom " + zoom * 100);
+        }
+        map.SetZoom(1f);
+
+        sequence.GoToIndex(21);
+        yield return 0.5f;
+        yield return Picture("side quests with a way out");
+        yield return Press("LeaveSideQuest");
+        yield return Picture("leave the side quest");
+        GameDialog.Close();
+
+        sequence.GoToIndex(28);
+        yield return 0.4f;
+        yield return Press("EffectButton");
+        for (int moment = 0; moment < 5; moment++) yield return Picture("sword from stone");
+        GameProgress.Reset();
     }
 
     private static readonly HashSet<string> Seen = new HashSet<string>();

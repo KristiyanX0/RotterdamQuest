@@ -83,4 +83,74 @@ public class SceneTests
             foreach (PlatformIcon icon in PlayerSettings.GetPlatformIcons(UnityEditor.Build.NamedBuildTarget.Android, kind))
                 Assert.IsNotNull(icon.GetTexture(), $"{kind} {icon.width}");
     }
+
+    // The pages are drawn 2400 high and hang from the top. A longer phone showed the map under them.
+    [Test]
+    public void DarkPagesReachTheEdgeOfLongPhones()
+    {
+        const float LongPhone = 2800f, Drawn = 2400f;
+        var tooShort = new List<string>();
+        var pages = new List<GameObject> { AssetDatabase.LoadAssetAtPath<GameObject>("Assets/prefabs/CanvasCredits.prefab") };
+        foreach (string path in BuildScenes)
+        {
+            Scene scene = EditorSceneManager.OpenScene(path);
+            Check(scene.GetRootGameObjects(), scene.name);
+        }
+        Check(pages, "credits");
+        CollectionAssert.IsEmpty(tooShort);
+
+        void Check(IEnumerable<GameObject> roots, string where)
+        {
+            foreach (var image in roots.SelectMany(r => r.GetComponentsInChildren<UnityEngine.UI.Image>(true)))
+            {
+                if (image.sprite == null || image.sprite.name != "Bg Base") continue;
+                bool followsTheScreen = true;
+                float scale = 1f;
+                for (Transform t = image.transform; !t.TryGetComponent(out Canvas _); t = t.parent)
+                {
+                    var rect = (RectTransform)t;
+                    followsTheScreen &= rect.anchorMin.y == 0f && rect.anchorMax.y == 1f && rect.sizeDelta.y > -1f && rect.localScale.y > 0.99f;
+                    scale *= rect.localScale.y;
+                }
+                if (!followsTheScreen && image.rectTransform.rect.height * scale < Drawn + 2f * (LongPhone - Drawn))
+                    tooShort.Add(where + "/" + image.transform.parent.name + "/" + image.name);
+            }
+        }
+    }
+
+    [Test]
+    public void TheHintBeforeTheBattleHasTheLettersOfTheGame()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        var text = GameObject.Find("Position your phone").GetComponentInChildren<TMPro.TMP_Text>();
+        Assert.IsNotNull(text, "the hint is still a picture with other letters");
+        Assert.AreEqual(GameDialog.Font, text.font);
+        StringAssert.Contains("shadow", text.text);
+    }
+
+    // A letter that is missing in the font of the game is drawn with another one.
+    [Test]
+    public void FontOfTheGameHasEveryLetterItNeeds()
+    {
+        var data = AssetDatabase.LoadAssetAtPath<SideQuestRewardsData>("Assets/RAW/ScriptableObjects/SideQuest/SideQuestRewardsDataRotterdam.asset");
+        string[] places = data.RewardsData.Select(place => place.placeName).ToArray();
+        Assert.AreEqual(10, places.Length);
+        List<TMPro.TMP_FontAsset> fonts = GameDialog.Font.fallbackFontAssetTable.Append(GameDialog.Font).ToList();
+        foreach (string text in places)
+            foreach (char letter in text)
+                Assert.IsTrue(fonts.Any(font => font.characterLookupTable.ContainsKey(letter)), $"no '{letter}' for {text}");
+    }
+
+    // The parts were cut from one drawing: a stretched one is the wrong picture.
+    [Test]
+    public void SwordAndStoneKeepTheirShape()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/IN_GAME_SCENE.unity");
+        var effect = UnityEngine.Object.FindObjectsByType<SwordFromStone>(FindObjectsInactive.Include).Single();
+        foreach (Transform part in effect.transform)
+        {
+            Vector2 drawn = part.GetComponent<UnityEngine.UI.Image>().sprite.rect.size;
+            Assert.AreEqual(((RectTransform)part).sizeDelta, drawn, part.name);
+        }
+    }
 }

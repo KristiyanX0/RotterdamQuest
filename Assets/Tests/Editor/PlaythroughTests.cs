@@ -88,6 +88,28 @@ public class PlaythroughTests
         diamond.GetComponent<Button>().onClick.Invoke();
         Assert.IsTrue(diamond.IsOpen);
         Assert.AreEqual("Caf\u00e9 Stalles", diamond.GetComponentInChildren<TMPro.TMP_Text>().text);
+
+        // The diamond in the open sign grows with the map, as the closed one does.
+        var map = Object.FindAnyObjectByType<DynamicMapController>();
+        float zoom = map.currentZoom;
+        foreach (bool near in new[] { true, false })
+        {
+            map.SetZoom(near ? map.maxZoom : map.minZoom);
+            yield return null;
+            Image inSign = diamond.GetComponentsInChildren<Image>().FirstOrDefault(i => i.name == "Diamond");
+            Assert.IsNotNull(inSign, "the diamond in the sign is only drawn on it");
+            Assert.AreEqual(near ? diamond.markerSprites.Last() : diamond.markerSprites.First(), inSign.sprite);
+        }
+        map.SetZoom(zoom);
+
+        // It does not stay open for ever.
+        Vector2 open = ((RectTransform)diamond.transform).sizeDelta;
+        diamond.Shrink();
+        for (float end = Time.realtimeSinceStartup + 1f; diamond.IsOpen && Time.realtimeSinceStartup < end;) yield return null;
+        Assert.IsFalse(diamond.IsOpen, "the sign must become a diamond again");
+        Assert.Less(((RectTransform)diamond.transform).sizeDelta.x, open.x / 2f);
+
+        diamond.GetComponent<Button>().onClick.Invoke();
         diamond.GetComponent<Button>().onClick.Invoke();
         Assert.IsFalse(diamond.IsOpen);
         Assert.IsTrue(GameDialog.IsOpen);

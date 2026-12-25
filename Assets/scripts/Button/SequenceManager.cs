@@ -82,7 +82,7 @@ public class SequenceManager : MonoBehaviour
         currentIndex = index;
         PageFade.Open(GameObjectElement[currentIndex]);
 
-        backButton.gameObject.SetActive(index > 0);
+        backButton.gameObject.SetActive(saveProgress ? QuestRoute.MayGoBack(index) : index > 0);
         forwardButton.gameObject.SetActive(index < GameObjectElement.Count - 1);
 
         if (save) GameProgress.SetStep(index);

@@ -35,6 +35,11 @@ public static class QuestRoute
         }
     }
 
+    /// <summary>
+    /// Directions may be read again. Finished quests, rewards and side quests may not be opened again.
+    /// </summary>
+    public static bool MayGoBack(int step) => step > 0 && EndOf(step - 1).HasValue;
+
     // The step that ends at each place on the way, and the line on the map that the place belongs to.
     // Lines: Santa to the Alley, to the Ladder, to the Iron Dragon, to the Dragon's Egg.
     private static readonly int[] PlaceSteps = { 0, 2, 4, 12, 14, 15, 22, 24, 26, 33, 34 };

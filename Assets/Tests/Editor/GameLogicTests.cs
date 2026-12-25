@@ -355,4 +355,63 @@ public class GameLogicTests
         Assert.AreEqual(second.transform, page.GetChild(1));
         Object.DestroyImmediate(canvas);
     }
+
+    // The picture lies on its side in the scenes. Without the camera the map was seen above and below it.
+    [Test]
+    public void ClosedCameraIsADarkUprightScreen()
+    {
+        var display = new GameObject("Display", typeof(RectTransform)).AddComponent<UnityEngine.UI.RawImage>();
+        try
+        {
+            display.rectTransform.sizeDelta = new Vector2(2400, 1080);
+            PhoneCamera.Blocked = true;
+            new PhoneCamera(display).Open().MoveNext();
+            Vector2 size = display.rectTransform.sizeDelta;
+            bool turned = Mathf.Abs(display.rectTransform.localEulerAngles.z % 180f - 90f) < 1f;
+            Assert.AreEqual(new Vector2(1080, 2400), turned ? new Vector2(size.y, size.x) : size);
+        }
+        finally { Object.DestroyImmediate(display.gameObject); }
+    }
+
+    [TestCase(1080, 2400, 0f)]
+    [TestCase(1536, 2048, 0f)]
+    [TestCase(1080, 2520, 240f)]
+    [TestCase(720, 1680, 240f)]
+    public void CameraReachesTheEdgeOfLongPhones(int width, int height, float expected) =>
+        Assert.AreEqual(expected, PhoneCamera.ExtraLength(width, height), 0.1f);
+
+    // With only the approximate location the phone may be kilometres away from where it says.
+    [TestCase(5f, true)]
+    [TestCase(40f, true)]
+    [TestCase(150f, false)]
+    [TestCase(2000f, false)]
+    public void RoughLocationDoesNotTurnThePage(float accuracy, bool arrives)
+    {
+        Vector2 goblin = QuestRoute.EndOf(4).Value;
+        Assert.AreEqual(arrives, QuestNavigator.HasArrived(4, goblin.x, goblin.y, accuracy));
+    }
+
+    // Each step is the number of fingers and how far the first one has moved. Only a tap closes an open sign.
+    [TestCase(true, "0:0 1:0 1:3 0:0", TestName = "A touch on one place is a tap")]
+    [TestCase(false, "0:0 1:0 1:80 1:0 0:0", TestName = "Moving the map is not a tap")]
+    [TestCase(false, "0:0 1:0 2:0 1:0 0:0", TestName = "Zooming with two fingers is not a tap")]
+    [TestCase(false, "1:0 1:0 0:0", TestName = "The touch that opened the sign is not a tap")]
+    public void OnlyShortTouchesAreTaps(bool expected, string steps)
+    {
+        var watcher = new TapWatcher();
+        bool tapped = false;
+        foreach (string step in steps.Split(' '))
+        {
+            string[] parts = step.Split(':');
+            tapped |= watcher.Step(int.Parse(parts[0]), new Vector2(500 + int.Parse(parts[1]), 900), 30f);
+        }
+        Assert.AreEqual(expected, tapped);
+    }
+
+    // The sign of a diamond near the edge moves to the side, so that the name can be read.
+    [TestCase(540f, 0.5f)]
+    [TestCase(100f, 0.1f)]
+    [TestCase(1000f, 0.925f)]
+    public void OpenSignStaysOnTheScreen(float diamond, float pivot) =>
+        Assert.AreEqual(pivot, MarkerImage.PivotOnScreen(diamond, 800f, 1080f, 20f), 0.001f);
 }

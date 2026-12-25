@@ -12,6 +12,8 @@ public class PhoneCamera
     private const int RequestedHeight = 1080;
     private const int RequestedFps = 30;
     private const float FirstFrameTimeout = 5f;
+    private const float DrawnWidth = 1080f;
+    private const float DrawnHeight = 2400f;
 
     /// <summary>Automatic tests set this, so they do not switch on a real camera.</summary>
     public static bool Blocked { get; set; }
@@ -29,13 +31,14 @@ public class PhoneCamera
         _display = display;
         // The picture is laid out sideways in the scenes (2400 x 1080), the screen is upright.
         Vector2 size = display.rectTransform.rect.size;
-        _area = new Vector2(Mathf.Min(size.x, size.y), Mathf.Max(size.x, size.y));
+        _area = new Vector2(Mathf.Min(size.x, size.y), Mathf.Max(size.x, size.y) + ExtraLength(Screen.width, Screen.height));
     }
 
     public IEnumerator Open()
     {
-        if (!IsPlaying) _display.color = NoPicture;
-        if (IsPlaying || Blocked) yield break;
+        if (IsPlaying) yield break;
+        CoverScreen();
+        if (Blocked) yield break;
 
         bool allowed = false;
         yield return DevicePermissions.Request(DevicePermissions.Kind.Camera, ok => allowed = ok);
@@ -80,6 +83,19 @@ public class PhoneCamera
         Object.Destroy(Texture);
         Texture = null;
     }
+
+    // Dark until the first frame, and for as long as the camera may not be used.
+    // Turned like the picture of most phones, because the frame around it turns with it.
+    private void CoverScreen()
+    {
+        _display.color = NoPicture;
+        _display.rectTransform.sizeDelta = new Vector2(_area.y, _area.x);
+        _display.rectTransform.localEulerAngles = new Vector3(0, 0, -90);
+    }
+
+    /// <summary>How much more than the drawn page a long screen shows. The page hangs from the top.</summary>
+    public static float ExtraLength(int screenWidth, int screenHeight) =>
+        2f * Mathf.Max(0f, DrawnWidth * screenHeight / screenWidth - DrawnHeight); // it grows from its middle
 
     private void FitToScreen()
     {

@@ -76,4 +76,12 @@ public static class BattleGround
         place.y = ground;
         return place;
     }
+
+    /// <summary>Where the player has to turn to see this place: -1 left, 1 right, 0 when it is on the screen.</summary>
+    public static int SideOf(Camera camera, Vector3 place)
+    {
+        Vector3 seen = camera.WorldToViewportPoint(place);
+        if (seen.z > 0f && seen.x > 0f && seen.x < 1f && seen.y > 0f && seen.y < 1f) return 0;
+        return camera.transform.InverseTransformPoint(place).x < 0f ? -1 : 1;
+    }
 }

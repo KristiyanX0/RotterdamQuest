@@ -152,7 +152,6 @@ GameObject:
   - component: {fileID: 1793649429249273073}
   - component: {fileID: 9116303635320224374}
   - component: {fileID: 2131932434272688551}
-  - component: {fileID: 7108727700288731941}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -266,7 +265,6 @@ MonoBehaviour:
   EnemyhealthSerializableConst: {fileID: 11400000, guid: 058cb95f4fcf3e67f832307975b4110c, type: 2}
   PlayerhealthSerializableConst: {fileID: 11400000, guid: 52be49b34607f2d76b1109d9042181e1, type: 2}
   ImpactSprite: {fileID: 21300000, guid: a3cbd45e9bbcc5a8593639543310edd5, type: 3}
-  enemyDazeHits: 1
 --- !u!65 &2131932434272688551
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -288,23 +286,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.5460205, y: 1.7482343, z: 0.20000003}
   m_Center: {x: 0.06138916, y: -1.0600752, z: 0}
---- !u!114 &7108727700288731941
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4720246305564347737}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5ba19cf2f923e97f7b9d03fbcba3ca4f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  buttonNames:
-  - EffectButtonMiddle
-  - EffectButtonRight
-  - EffectButtonLeft
-  toBeDazed: 1
 --- !u!1 &8956460369557918775
 GameObject:
   m_ObjectHideFlags: 0

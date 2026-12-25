@@ -2350,14 +2350,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 818328712}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4d46887824871f9048befbee6f5b0212, type: 3}
+  m_Script: {fileID: 11500000, guid: 7d2b9c4e6f1a4c0d8e5b3a2f1c9d7e60, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   target: {fileID: 1290912113}
-  hints:
-  - first: {fileID: 0}
-    second: []
-    third: 0
+  player: {fileID: 297134497}
+  shield: {fileID: 2054411969}
+  pictures:
+  - {fileID: 21300000, guid: 566403850396bd3b78d760483768a4a9, type: 3}
+  - {fileID: 21300000, guid: 138f3904afb896825b3263f9ef751815, type: 3}
+  - {fileID: 21300000, guid: f8f7c0e8fe30e5aea98bd54c889383f9, type: 3}
+  - {fileID: 21300000, guid: 7edd5227739ee786a8318c142c6926f1, type: 3}
+  - {fileID: 21300000, guid: c2ab4f34434dc5cd6bcdd0dd31592d6d, type: 3}
 --- !u!114 &818328714
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2427,7 +2431,7 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
       - m_Target: {fileID: 818328713}
-        m_TargetAssemblyTypeName: HintSequence, Assembly-CSharp
+        m_TargetAssemblyTypeName: BattleHints, Assembly-CSharp
         m_MethodName: Toggle
         m_Mode: 1
         m_Arguments:
@@ -5282,6 +5286,7 @@ GameObject:
   - component: {fileID: 1784593186}
   - component: {fileID: 1784593187}
   - component: {fileID: 1784593188}
+  - component: {fileID: 1784593189}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -5362,6 +5367,50 @@ MonoBehaviour:
   - {fileID: 510724458}
   - {fileID: 458337678}
   - {fileID: 2132039692}
+--- !u!114 &1784593189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1784593184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c1a7e0b2f4d4b6f9a3e8d7c6b5a4f31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpecialMoves
+  moves:
+  - name: Beer
+    button: {fileID: 944511104}
+    shows:
+    - animator: {fileID: 965538449}
+      state: 2
+    - animator: {fileID: 1274136505}
+      state: FilterFoam
+    hits: 2
+    secondsDazed: 4
+    cooldown: 9
+  - name: Bomb
+    button: {fileID: 911135244}
+    shows:
+    - animator: {fileID: 1796162168}
+      state: 1
+    hits: 3
+    secondsDazed: 4.5
+    cooldown: 14
+  - name: Rock
+    button: {fileID: 1464413180}
+    shows:
+    - animator: {fileID: 1670527601}
+      state: 3_AR_battle
+    hits: 3
+    secondsDazed: 6
+    cooldown: 18
+  shutter: {fileID: 1855562583}
+  openCamera: {fileID: 1849068791}
+  cameraPanel: {fileID: 2132039691}
+  sideButtons: {fileID: 458337677}
+  nothing: {fileID: 21300000, guid: 78c427db36eeea39098b4891d774f6af, type: 3}
 --- !u!1 &1796162167
 GameObject:
   m_ObjectHideFlags: 0
@@ -5816,43 +5865,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1855562584}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 1796162169}
-        m_TargetAssemblyTypeName: UnityEngine.UI.Image, UnityEngine.UI
-        m_MethodName: set_sprite
-        m_Mode: 2
-        m_Arguments:
-          m_ObjectArgument: {fileID: 21300000, guid: 78c427db36eeea39098b4891d774f6af, type: 3}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Sprite, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-      - m_Target: {fileID: 1335623541}
-        m_TargetAssemblyTypeName: SetTo, Assembly-CSharp
-        m_MethodName: SetToTrue
-        m_Mode: 2
-        m_Arguments:
-          m_ObjectArgument: {fileID: 458337677}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-      - m_Target: {fileID: 1335623541}
-        m_TargetAssemblyTypeName: SetTo, Assembly-CSharp
-        m_MethodName: SetToFalse
-        m_Mode: 2
-        m_Arguments:
-          m_ObjectArgument: {fileID: 2132039691}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!114 &1855562584
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6013,7 +6026,7 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
       - m_Target: {fileID: 818328713}
-        m_TargetAssemblyTypeName: HintSequence, Assembly-CSharp
+        m_TargetAssemblyTypeName: BattleHints, Assembly-CSharp
         m_MethodName: Toggle
         m_Mode: 1
         m_Arguments:

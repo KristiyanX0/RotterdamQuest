@@ -12,7 +12,8 @@ public class DragToPress : MonoBehaviour, IBeginDragHandler, IDragHandler
     public void OnBeginDrag(PointerEventData eventData)
     {
         eventData.eligibleForClick = false; // once is enough
-        GetComponent<Button>().onClick.Invoke();
+        var button = GetComponent<Button>();
+        if (button.IsInteractable()) button.onClick.Invoke();
     }
 
     public void OnDrag(PointerEventData eventData) { } // without it Unity does not report the beginning

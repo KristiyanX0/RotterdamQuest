@@ -397,6 +397,9 @@ public static partial class AutoPlay
         yield return Press("TogglePrefab");
         yield return 2f;
         yield return Picture("battle started");
+        yield return Press("HintButton");
+        yield return Picture("battle hint");
+        yield return Press("HintButtonIn");
         yield return Press("InventoryButton");
         yield return Picture("battle inventory");
         var items = Object.FindObjectsByType<InventoryItem>();
@@ -417,13 +420,14 @@ public static partial class AutoPlay
         var own = Object.FindObjectsByType<HearthHealthManager>().First(h => h.name == "PlayerManagerBar");
         double started = EditorApplication.timeSinceStartup, end = started + 150;
         bool pictured = false;
-        int blocks = 0;
+        int blocks = 0, dazes = 0;
+        bool photographed = false;
         while (enemy != null && health != null && health.currentHealth > 0 && EditorApplication.timeSinceStartup < end)
         {
             AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
             float moment = state.normalizedTime % 1f;
             Button shield = FindButton("Shield");
-            if (state.IsName("atack") && moment > 0.35f && moment < 0.5f && shield != null && shield.GetComponent<ObjectToggle>().isHidden)
+            if (state.IsName("atack") && moment > 0.35f && moment < 0.5f && shield != null && shield.interactable && shield.GetComponent<ObjectToggle>().isHidden)
             {
                 yield return Press(shield);
                 blocks++;
@@ -435,14 +439,20 @@ public static partial class AutoPlay
                 if (enemy != null) enemy.SendMessage("OnInteraction");
                 yield return 0.6f;
             }
-            else if (!HandleDaze.instance.isDazed && !state.IsName("atack"))
+            else if (SpecialMoves.Instance.Current != null)
+            {
+                if (blocks < 2 && !photographed) { photographed = true; yield return Picture("battle magic"); }
+                Button shutter = Buttons().FirstOrDefault(b => b.name == "CameraButton");
+                if (shutter != null) yield return Press(shutter);
+            }
+            else if (!enemy.IsDazed && !enemy.IsAttacking)
             {
                 Button magic = Buttons().FirstOrDefault(b => b.name.StartsWith("EffectButton") && b.interactable);
                 if (magic != null) yield return Press(magic);
-                else if (!Buttons().Any(b => b.name.StartsWith("EffectButton")) && FindButton("CameraButton") != null)
+                else if (SpecialMoves.Instance.Moves.Any(m => m.IsReady(Time.time)) && !Buttons().Any(b => b.name.StartsWith("EffectButton")))
                 {
-                    yield return Press("CameraButton"); // the spells are behind it
-                    yield return Picture("battle spells");
+                    yield return Press("CameraButton"); // the special moves are behind it
+                    if (dazes++ < 3) yield return Picture("battle special moves");
                 }
             }
             yield return 0.05f;

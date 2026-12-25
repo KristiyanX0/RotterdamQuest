@@ -105,6 +105,7 @@ public class ARPrefabPlacer : MonoBehaviour
         placedPrefab = Instantiate(prefab, placementIndicator.transform.position, placementIndicator.transform.rotation);
         // This object is switched off now, so he watches the ground himself.
         placedPrefab.AddComponent<StandOnGround>().Begin(planes, arCamera.transform, lift);
+        placedPrefab.AddComponent<ScholarSteps>().Begin(arCamera.transform);
     }
 
     // AR asks for the camera by itself. If the player refuses, the screen stays black, so explain why.

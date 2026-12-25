@@ -3,12 +3,15 @@ using System.Collections;
 using Solo.MOST_IN_ONE;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>The weapons of the player and the end of the battle.</summary>
 public class BattleManager : MonoBehaviour
 {
     // How long a raised shield protects the player.
     private const float ShieldSeconds = 1f;
+    private const float SecondsUntilNextShield = 0.7f; // it is heavy, so it cannot stay up all the time
+    private const float SecondsOfPerfectBlock = 0.4f;
     private const float SecondsBeforeDefeatMessage = 1.2f;
 
     [SerializeField] private GameObject gameShield;
@@ -21,6 +24,7 @@ public class BattleManager : MonoBehaviour
     [SerializeField] private HealthSerializableConst healthSerializableConst;
 
     private Coroutine shieldRoutine;
+    private float shieldRaisedAt;
 
     /// <summary>Someone has won. Nobody can hit any more.</summary>
     public bool IsOver { get; private set; }
@@ -29,6 +33,9 @@ public class BattleManager : MonoBehaviour
     public bool PotionDrunk { get; private set; }
 
     public event Action ShieldRaised;
+
+    /// <summary>The shield went up in the last moment before the hit.</summary>
+    public event Action PerfectBlock;
     public event Action PotionUsed;
     public event Action Won;
     public event Action Lost;
@@ -40,12 +47,14 @@ public class BattleManager : MonoBehaviour
     private void OnEnable()
     {
         PlayerHealth.Changed += OnPlayerHealth;
+        PlayerHealth.Blocked += OnBlocked;
         EnemyHealth.Changed += OnEnemyHealth;
     }
 
     private void OnDisable()
     {
         PlayerHealth.Changed -= OnPlayerHealth;
+        PlayerHealth.Blocked -= OnBlocked;
         EnemyHealth.Changed -= OnEnemyHealth;
     }
 
@@ -66,12 +75,22 @@ public class BattleManager : MonoBehaviour
 
     private IEnumerator RaiseShield()
     {
+        shieldRaisedAt = Time.time;
         ShieldRaised?.Invoke();
         PlayerHealth.SetShieldDefense(healthSerializableConst.shieldDefense);
         yield return new WaitForSeconds(ShieldSeconds);
         PlayerHealth.SetShieldDefense(0f);
         if (gameShield.activeInHierarchy) gameShield.GetComponent<ObjectToggle>().Hide();
+        var button = gameShield.GetComponent<Button>();
+        button.interactable = false;
+        yield return new WaitForSeconds(SecondsUntilNextShield);
+        button.interactable = true;
         shieldRoutine = null;
+    }
+
+    private void OnBlocked()
+    {
+        if (Time.time - shieldRaisedAt <= SecondsOfPerfectBlock) PerfectBlock?.Invoke();
     }
 
     /// <summary>Drinks the potion. A healthy player keeps it for later.</summary>
@@ -106,7 +125,7 @@ public class BattleManager : MonoBehaviour
     {
         yield return new WaitForSeconds(SecondsBeforeDefeatMessage);
         GameDialog.Show("You have fallen!",
-            "The Forsaken Scholar was stronger this time. Raise your shield when he attacks and strike when he is dazed.",
+            "The Forsaken Scholar was stronger this time. Raise your shield when he attacks. Take a photo during a special move to daze him, then strike.",
             "Try again", () => SceneFade.Load(SceneManager.GetActiveScene().name),
             "Rest for now", () => SceneFade.Load("WelcomeScreen"));
     }

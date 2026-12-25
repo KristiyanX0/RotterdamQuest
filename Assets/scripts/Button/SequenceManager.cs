@@ -41,7 +41,7 @@ public class SequenceManager : MonoBehaviour
     private void Resume(int step)
     {
         if (MapMarkerSpawner.instance != null)
-            foreach (int id in GameProgress.Markers) MapMarkerSpawner.instance.SpawnMarker(id);
+            foreach (int id in GameProgress.Found) MapMarkerSpawner.instance.SpawnMarker(id);
         GoToIndex(step);
     }
 

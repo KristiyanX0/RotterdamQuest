@@ -29,14 +29,14 @@ public class ARPrefabPlacer : MonoBehaviour
         if (Application.platform == RuntimePlatform.Android && System.IntPtr.Size == 4) StopAR();
         else StartCoroutine(CheckCameraAccess());
         arCamera.backgroundColor = NightSky; // seen only when the camera is closed
-        Screen.sleepTimeout = SleepTimeout.NeverSleep; // the player looks around without touching the screen
+        ScreenAwake.Keep(true); // the player looks around without touching the screen
         placementIndicator.SetActive(true);
         placementIndicator.transform.position = fallbackTransform.position;
         placementIndicator.transform.rotation = fallbackTransform.rotation;
         placementIndicator.transform.localScale = prefab.transform.localScale;
     }
 
-    void OnDestroy() => Screen.sleepTimeout = SleepTimeout.SystemSetting;
+    void OnDestroy() => ScreenAwake.Keep(false);
 
     void Update()
     {

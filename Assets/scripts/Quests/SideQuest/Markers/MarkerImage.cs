@@ -43,7 +43,9 @@ public class MarkerImage : MonoBehaviour
     {
         image = GetComponent<Image>();
         map = FindAnyObjectByType<DynamicMapController>();
-        GetComponent<Button>().onClick.AddListener(OnTouched);
+        var button = GetComponent<Button>();
+        button.transition = Selectable.Transition.None; // it would make the sign grey, but not the paper under the small diamond
+        button.onClick.AddListener(OnTouched);
     }
 
     private void OnDisable() => Close();

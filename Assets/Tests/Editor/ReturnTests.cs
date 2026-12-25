@@ -58,12 +58,51 @@ public class ReturnTests
         yield return new EnterPlayMode();
         yield return Begin();
         var pages = Object.FindAnyObjectByType<ImageSwitcherManager>();
+        Sprite firstPage = pages.images[0];
+        pages.rightButton.onClick.Invoke();
+        yield return new WaitForSecondsRealtime(1f);
+        BackButton.GoBack();
+        yield return new WaitForSecondsRealtime(1f);
+        Assert.IsFalse(GameDialog.IsOpen, "the back button of the phone must turn the page back, not leave the game");
+        Assert.AreEqual(firstPage, pages.GetComponent<UnityEngine.UI.Image>().sprite);
+        BackButton.GoBack();
+        yield return null;
+        Assert.IsTrue(GameDialog.IsOpen, "before the first page there is nothing to go back to");
+        GameDialog.Skip();
+        yield return null;
         for (int i = 0; i < pages.images.Length; i++) { pages.rightButton.onClick.Invoke(); yield return null; }
         yield return null;
         Assert.IsFalse(pages.gameObject.activeInHierarchy);
         Assert.IsFalse(pages.leftButton.gameObject.activeInHierarchy, "the arrow back turns nothing");
         Assert.IsFalse(pages.rightButton.gameObject.activeInHierarchy, "the arrow forward turns nothing");
         yield return new ExitPlayMode();
+    }
+
+    // "Drag shield for protection!" : a finger that pulls lets go somewhere else, which is no click.
+    [TestCase("Tutorial", "Button (4)")]
+    [TestCase("AR/AR test", "Shield")]
+    public void TheShieldCanBePulled(string scene, string button)
+    {
+        Open(scene);
+        Button shield = Object.FindObjectsByType<Button>(FindObjectsInactive.Include).First(b => b.name == button);
+        var pull = shield.GetComponent<UnityEngine.EventSystems.IBeginDragHandler>();
+        Assert.IsNotNull(pull, "pulling the shield does nothing");
+        Assert.IsNotNull(shield.GetComponent<UnityEngine.EventSystems.IDragHandler>(), "Unity reports the pull only with this");
+        int pressed = 0;
+        shield.onClick.AddListener(() => pressed++);
+        var finger = new UnityEngine.EventSystems.PointerEventData(null) { eligibleForClick = true };
+        pull.OnBeginDrag(finger);
+        Assert.AreEqual(1, pressed);
+        Assert.IsFalse(finger.eligibleForClick, "it would be pressed twice");
+    }
+
+    [Test]
+    public void NothingCoversTheLettersOfAHint()
+    {
+        Open("IN_GAME_SCENE");
+        Image key = Object.FindObjectsByType<Image>(FindObjectsInactive.Include).First(i => i.name == "HintButtonIn");
+        Assert.AreEqual(0f, key.color.a, "the key is drawn on the hint itself, the button would hide the words behind it");
+        Assert.IsTrue(key.raycastTarget);
     }
 
     // All in one visit, because every start of the game takes half a minute.
@@ -122,6 +161,31 @@ public class ReturnTests
             Assert.IsEmpty(GameProgress.Markers, "without the reward");
         }
 
+        // The first hint of a list is about the list, the others belong to its quests.
+        var hint = Object.FindAnyObjectByType<HintSequence>();
+        foreach ((int step, string[] expected) in new[]
+        {
+            (10, new[] { "6.2", "6.3" }), // modern art, the traffic light
+            (21, new[] { "13.2", "13.3", "13.4", "13.5" }), // the spell, the friends, the favour, the song
+            (32, new[] { "20.2", "20.3", "20.2", "20.4", "20.5" }), // leapfrog, the ships, the Titanic, the ballad, the lava
+        })
+        {
+            sequence.GoToIndex(step);
+            yield return null;
+            yield return null;
+            StringAssert.Contains(".1_Hint", hint.target.sprite.name, "on the list of step " + step);
+            var sideQuest = Object.FindAnyObjectByType<SideQuestQuestion>();
+            for (int quest = 0; quest < expected.Length; quest++)
+            {
+                sideQuest.ShowSelectedQuest(quest);
+                yield return null;
+                yield return null;
+                StringAssert.StartsWith(expected[quest] + "_Hint", hint.target.sprite.name, $"step {step}, quest {quest}");
+            }
+            sideQuest.BackToSideQuestQuestion();
+            yield return null;
+        }
+
         foreach (int step in new[] { 6, 17, 28 })
         {
             sequence.GoToIndex(step);
@@ -150,6 +214,12 @@ public class ReturnTests
             yield return null;
             Assert.AreEqual(step - 1, sequence.getIndex(), "the back button of the phone leaves the camera");
         }
+
+        // While the game closes the setting of the screen must not be touched: Android would answer to a Unity that is gone.
+        Assert.AreEqual(SleepTimeout.NeverSleep, Screen.sleepTimeout, "the map keeps the screen on");
+        ScreenAwake.OnQuitting();
+        Object.FindAnyObjectByType<DynamicMapController>().enabled = false;
+        Assert.AreEqual(SleepTimeout.NeverSleep, Screen.sleepTimeout, "this crashes the game while it closes");
 
         sequence.GoToIndex(28);
         yield return null;

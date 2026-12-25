@@ -78,6 +78,15 @@ public class BackButton : MonoBehaviour
 
         if (PressOneOf(CameraArrow)) return;
 
+        // In the story it turns one page back.
+        foreach (ImageSwitcherManager pages in FindObjectsByType<ImageSwitcherManager>())
+        {
+            Button previous = pages.leftButton;
+            if (previous == null || !previous.isActiveAndEnabled || !previous.IsInteractable()) continue;
+            previous.onClick.Invoke();
+            return;
+        }
+
         GameDialog.Show("Leave the adventure?", "Your quest will wait where you left it.",
             "Stay", null, "Leave", ExitGame.ExitApplication).CanBeSkipped = true;
     }

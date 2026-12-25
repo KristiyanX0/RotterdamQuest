@@ -228,6 +228,9 @@ public class GameLogicTests
         GameProgress.Finish();
         Assert.IsFalse(GameProgress.HasStarted);
         CollectionAssert.AreEqual(new[] { 3 }, GameProgress.Markers);
+        Assert.IsEmpty(GameProgress.Found, "its diamond belongs to the earlier adventure, not to the map of the new one");
+        GameProgress.AddMarker(3);
+        CollectionAssert.AreEqual(new[] { 3 }, GameProgress.Found, "found again");
         GameProgress.Reset();
         Assert.IsEmpty(GameProgress.Markers);
     }

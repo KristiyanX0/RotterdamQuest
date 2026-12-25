@@ -54,7 +54,7 @@ public class HintSequence : MonoBehaviour
                     SideQuestQuestion sideQuestQuestion = hints[i].first.GetComponent<SideQuestQuestion>();
                     if (sideQuestQuestion != null && sideQuestQuestion.SelectedSideQuest.activeSelf) {
                         ImageLoader imageLoader = sideQuestQuestion.getImageLoader();
-                        index = imageLoader.currentIndex;
+                        index = imageLoader.currentIndex + 1; // the first hint is about the list itself
                     }
                 }
                 // Some side quests have fewer hints than questions.

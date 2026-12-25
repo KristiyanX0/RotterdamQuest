@@ -24066,6 +24066,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 0eef32f5a2b7732cb8269ba8ff5aaa84, type: 3}
     - {fileID: 21300000, guid: 4f68e3802f249a176bdd3403c130bdd2, type: 3}
     - {fileID: 21300000, guid: 5792e21d07f5baaeeb18b24c489bd113, type: 3}
+    - {fileID: 21300000, guid: 4f68e3802f249a176bdd3403c130bdd2, type: 3}
     - {fileID: 21300000, guid: 35b58d197c6c8312fa79489b248c9856, type: 3}
     - {fileID: 21300000, guid: 36508d63183f131d7a9339c4f2323776, type: 3}
     third: 0
@@ -29931,7 +29932,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

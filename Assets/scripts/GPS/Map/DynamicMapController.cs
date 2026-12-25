@@ -45,7 +45,7 @@ public class DynamicMapController : MonoBehaviour
     void OnEnable()
     {
         PlayerLocation.Acquire();
-        Screen.sleepTimeout = SleepTimeout.NeverSleep; // people walk with the map in their hand
+        ScreenAwake.Keep(true); // people walk with the map in their hand
         if (Application.isEditor && !PlayerLocation.Simulated.HasValue)
             PlayerLocation.Simulated = simulatedStart;
     }
@@ -53,7 +53,7 @@ public class DynamicMapController : MonoBehaviour
     void OnDisable()
     {
         PlayerLocation.Release();
-        Screen.sleepTimeout = SleepTimeout.SystemSetting;
+        ScreenAwake.Keep(false);
     }
 
     void Start()

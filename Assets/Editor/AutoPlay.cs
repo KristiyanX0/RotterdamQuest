@@ -278,13 +278,17 @@ public static partial class AutoPlay
         {
             foreach (GameObject wanted in GlobalInteractionManager.Waiting.ToList()) GlobalInteractionManager.Touch(wanted);
             yield return 0.12f;
-            foreach (Button button in Buttons().Where(b => b.GetComponentInParent<DeveloperOnly>() == null))
-                if (!TopObject(button, out _)) Problem($"{size}: step {step}: '{button.name}' is outside the screen");
+            // A new page can be touched only after it is drawn. On a busy computer that takes a moment.
+            for (int wait = 0; wait < 10 && OutsideScreen().Any(); wait++) yield return 0.15f;
+            foreach (Button button in OutsideScreen()) Problem($"{size}: step {step}: '{button.name}' is outside the screen");
             // One picture of every kind of page.
             if (Seen.Add(sequence.GameObjectElement[step].name.Split(' ')[0])) yield return Picture($"{size} step {step}");
             sequence.GoForward();
         }
     }
+
+    private static List<Button> OutsideScreen() =>
+        Buttons().Where(b => b.GetComponentInParent<DeveloperOnly>() == null && !TopObject(b, out _)).ToList();
 
     private static IEnumerator BattleScreen(string size)
     {
@@ -332,7 +336,8 @@ public static partial class AutoPlay
             if (panel.GetComponent<CameraPanelManager>() is CameraPanelManager camera)
             {
                 camera.onCaptureImage.Invoke(); // as if a photo was taken
-                yield return 1.5f;
+                yield return 1.2f;
+                for (int wait = 0; wait < 20 && Reachable("NO") == null; wait++) yield return 0.15f; // until the question is there
                 yield return Picture($"step {step} after photo");
             }
 

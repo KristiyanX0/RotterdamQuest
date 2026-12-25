@@ -18,14 +18,14 @@ public static class MobileTextures
         AssetDatabase.StartAssetEditing();
         try
         {
-            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/RAW" }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art" }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue;
 
                 importer.GetSourceTextureWidthAndHeight(out int width, out int height);
                 int longest = Mathf.Max(width, height);
-                bool isMap = path.Contains("/GPS/Maps/");
+                bool isMap = path.Contains("/Art/Map/Map");
                 bool isSheet = longest > 2400;
 
                 int maxSize = isMap ? MapSize : Mathf.Min(importer.maxTextureSize, LargestSheet);

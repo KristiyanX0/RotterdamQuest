@@ -6,25 +6,25 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/WelcomeScreen.unity
+    path: Assets/Scenes/StartScreen.unity
     guid: 46c298175e211a22b951fbfa9a2bf950
   - enabled: 1
-    path: Assets/Scenes/IN_GAME_INTRO.unity
+    path: Assets/Scenes/Intro.unity
     guid: d76d6f9b0da62a0a49cd9ae52fc43023
   - enabled: 1
-    path: Assets/Scenes/IN_GAME_SCENE.unity
+    path: Assets/Scenes/Adventure.unity
     guid: 1064b0b793929e466a621faa106600f5
   - enabled: 1
-    path: Assets/Scenes/IN_GAME_BEFORE_BATTLE.unity
+    path: Assets/Scenes/BeforeBattle.unity
     guid: 83fc68cd3c776e642ae721766ed79841
   - enabled: 1
     path: Assets/Scenes/Tutorial.unity
     guid: fd32496bd26cefe3ba99c3d7e5357c11
   - enabled: 1
-    path: Assets/Scenes/AR/AR test.unity
+    path: Assets/Scenes/Battle.unity
     guid: d05d2070183caebb7a50b410ef873202
   - enabled: 1
-    path: Assets/Scenes/EPILOGUE.unity
+    path: Assets/Scenes/Epilogue.unity
     guid: 4535350a24b8cba4981ef657cb260615
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 9ca5291cab74fe5a9885b6e83a76cb13, type: 2}

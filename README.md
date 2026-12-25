@@ -17,7 +17,7 @@ A walk through the centre of Rotterdam as a pixel-art adventure for Android. The
 * **A real route.** It starts at the Santa statue on Eendrachtsplein. The map follows the GPS, the pages turn when you arrive, and the walked part of the way fills with colour.
 * **Main quests.** The Trash Goblin, the Forbidden Alley of Taverns and the Iron Dragon. Each ends with a photo with its own effect and gives you something for the battle: a potion, a shield and a sword.
 * **Side quests.** Small challenges to do with friends. Each one unveils a real café, bar or shop as a diamond on the map. You can leave them at any moment.
-* **The final battle.** Raise the shield when the Scholar attacks, daze him with the special moves and strike.
+* **The final battle.** Raise the shield when the Scholar attacks. Pick a special move and take his photo during the magic to daze him, then strike. Every move rests afterwards, and he gets faster with every heart he loses.
 * **Made for a walk.** Progress is saved, the screen stays on, and the game can also be played without access to the location or the camera.
 * **Private.** No advertisements, purchases or accounts. The location and the photos stay on the phone. See the [privacy policy](Store/privacy-policy.md).
 
@@ -35,7 +35,7 @@ The download is large, because the three drawn maps are about 75 MB each. Add th
 
 ### Play in the Editor
 
-Open `Assets/Scenes/WelcomeScreen.unity` and press Play. No phone or GPS is needed: on the map you stand at the starting point, walk with the arrow keys and zoom with the mouse wheel.
+Open `Assets/Scenes/StartScreen.unity` and press Play. No phone or GPS is needed: on the map you stand at the starting point, walk with the arrow keys and zoom with the mouse wheel.
 
 ### Build for Android
 
@@ -59,15 +59,23 @@ The game needs Android 8.0 or newer. A bundle for the store must be signed with 
 
 ## Find your way in the code
 
-Everything is in `Assets/scripts`.
+| Folder in `Assets` | What is in it |
+| --- | --- |
+| `Scenes` | In the order of the game: `StartScreen`, `Intro`, `Adventure` (the map and the quests), `BeforeBattle`, `Tutorial`, `Battle`, `Epilogue` |
+| `Scripts` | The code, see below |
+| `Art`, `Audio`, `Fonts` | Drawings and animations by part of the game, sounds and music |
+| `Prefabs`, `Data` | Parts of the scenes, and the settings: health, inventory, hints, places of the diamonds |
+| `Editor`, `Tests` | Builds and robots, automatic tests |
+
+Templates and drawings that are only needed to make new pages are in `Design`, outside the game.
 
 | Part | Start with |
 | --- | --- |
 | Steps of the quest and saving | `SequenceManager`, `GameProgress`, `QuestRoute` (the coordinates), `QuestNavigator` |
 | Map and location | `DynamicMapController`, `GeoMap`, `PlayerLocation`, `RouteFill` |
-| Side quests and diamonds | `SideQuestQuestion`, `MapMarkerManager`, `MarkerImage` |
+| Side quests and diamonds | `SideQuestQuestion`, `MapMarkerSpawner`, `MarkerImage` |
 | Camera and photos | `PhoneCamera`, `CameraPanelManager`, `SwordFromStone` |
-| Battle | `ARPrefabPlacer` and `BattleGround` (where the Scholar stands), `EnemyInteraction`, `BattleManager`, `BattleSounds` |
+| Battle | `Scholar`, `SpecialMoves` (photo and cooldown), `BattleManager` (sword, shield, potion), `ScholarPlacement` and `BattleGround` (where he stands) |
 | Pages, dialogs, back gesture | `SceneFade`, `PageFade`, `GameDialog`, `BackButton`, `ScreenFit` |
 
 Good to know before changing something:

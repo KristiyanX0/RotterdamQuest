@@ -30,7 +30,7 @@ public class PerformanceReport
     [UnityTest]
     public IEnumerator InterfaceCostWhileWalking()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/IN_GAME_SCENE.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Adventure.unity");
         yield return new EnterPlayMode();
         for (int i = 0; i < 30; i++) yield return null;
         GameDialog.Close();

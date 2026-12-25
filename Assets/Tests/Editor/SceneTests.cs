@@ -70,7 +70,7 @@ public class SceneTests
     [Test]
     public void EveryEventOfTheBattleHasASound()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
         SerializedProperty field = new SerializedObject(UnityEngine.Object.FindAnyObjectByType<BattleSounds>()).GetIterator();
         while (field.NextVisible(true))
             if (field.propertyType == SerializedPropertyType.ObjectReference) Assert.IsNotNull(field.objectReferenceValue, field.name);
@@ -90,7 +90,7 @@ public class SceneTests
     {
         const float LongPhone = 2800f, Drawn = 2400f;
         var tooShort = new List<string>();
-        var pages = new List<GameObject> { AssetDatabase.LoadAssetAtPath<GameObject>("Assets/prefabs/CanvasCredits.prefab") };
+        var pages = new List<GameObject> { AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CanvasCredits.prefab") };
         foreach (string path in BuildScenes)
         {
             Scene scene = EditorSceneManager.OpenScene(path);
@@ -121,7 +121,7 @@ public class SceneTests
     [Test]
     public void TheHintBeforeTheBattleHasTheLettersOfTheGame()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
         var text = GameObject.Find("Position your phone").GetComponentInChildren<TMPro.TMP_Text>();
         Assert.IsNotNull(text, "the hint is still a picture with other letters");
         Assert.AreEqual(GameDialog.Font, text.font);
@@ -132,7 +132,7 @@ public class SceneTests
     [Test]
     public void FontOfTheGameHasEveryLetterItNeeds()
     {
-        var data = AssetDatabase.LoadAssetAtPath<SideQuestRewardsData>("Assets/RAW/ScriptableObjects/SideQuest/SideQuestRewardsDataRotterdam.asset");
+        var data = AssetDatabase.LoadAssetAtPath<SideQuestRewardsData>("Assets/Data/SideQuests/SideQuestRewardsRotterdam.asset");
         string[] places = data.RewardsData.Select(place => place.placeName).ToArray();
         Assert.AreEqual(10, places.Length);
         List<TMPro.TMP_FontAsset> fonts = GameDialog.Font.fallbackFontAssetTable.Append(GameDialog.Font).ToList();
@@ -145,7 +145,7 @@ public class SceneTests
     [Test]
     public void SwordAndStoneKeepTheirShape()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/IN_GAME_SCENE.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Adventure.unity");
         var effect = UnityEngine.Object.FindObjectsByType<SwordFromStone>(FindObjectsInactive.Include).Single();
         foreach (Transform part in effect.transform)
         {

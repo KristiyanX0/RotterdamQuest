@@ -57,24 +57,24 @@ public class ArBattleTests
     {
         var said = new HashSet<string>();
         foreach (var reason in new[] { NotTrackingReason.InsufficientLight, NotTrackingReason.InsufficientFeatures, NotTrackingReason.ExcessiveMotion, NotTrackingReason.Initializing })
-            Assert.IsTrue(said.Add(ARPrefabPlacer.AdviceFor(reason)), reason.ToString());
+            Assert.IsTrue(said.Add(ScholarPlacement.AdviceFor(reason)), reason.ToString());
     }
 
     // What an earlier version hid: the sign lay exactly over the place it told the player to watch.
     [Test]
     public void TheSignDoesNotCoverTheShadow()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
         var sign = (RectTransform)GameObject.Find("Position your phone").transform;
         Assert.Less(sign.anchoredPosition.y + sign.rect.height / 2f, -300f, "it belongs under the shadow");
-        SpriteRenderer shadow = Object.FindAnyObjectByType<ARPrefabPlacer>().placementIndicator.GetComponent<SpriteRenderer>();
+        SpriteRenderer shadow = Object.FindAnyObjectByType<ScholarPlacement>().placementIndicator.GetComponent<SpriteRenderer>();
         Assert.Greater(shadow.color.a, 0.5f);
     }
 
     [UnityTest]
     public IEnumerator TheBattleBeginsAtOnceAndHeComesToStandOnTheFloor()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
         Assert.IsTrue(Manager.TrySetLoaders(new List<XRLoader> { AssetDatabase.LoadAssetAtPath<XRLoader>(Simulation) }));
         yield return new EnterPlayMode();
         yield return null;
@@ -114,7 +114,7 @@ public class ArBattleTests
         yield return new ExitPlayMode();
     }
 
-    private static ARPrefabPlacer Placer => Object.FindAnyObjectByType<ARPrefabPlacer>();
+    private static ScholarPlacement Placer => Object.FindAnyObjectByType<ScholarPlacement>();
 
     private static void CheckInFront(Transform phone, Vector3 place)
     {

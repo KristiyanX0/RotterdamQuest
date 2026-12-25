@@ -49,7 +49,7 @@ public class PlaythroughTests
     [UnityTest]
     public IEnumerator QuestCanBePlayedClosedAndContinued()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/IN_GAME_SCENE.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Adventure.unity");
         yield return new EnterPlayMode();
         PhoneCamera.Blocked = true;
         yield return null;
@@ -70,7 +70,7 @@ public class PlaythroughTests
         MapMarkerSpawner.instance.SpawnMarker(3);
 
         // The phone closes the game.
-        SceneManager.LoadScene("IN_GAME_SCENE");
+        SceneManager.LoadScene("Adventure");
         yield return null;
         yield return null;
         yield return null;
@@ -141,14 +141,14 @@ public class PlaythroughTests
             for (int frame = 0; frame < 5; frame++) yield return null;
             if (sequence == null) break;
         }
-        yield return WaitForScene("IN_GAME_BEFORE_BATTLE", 20);
+        yield return WaitForScene("BeforeBattle", 20);
         yield return new ExitPlayMode();
     }
 
     [UnityTest]
     public IEnumerator BattleCanBeLostRetriedAndWon()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
         yield return new EnterPlayMode();
         PhoneCamera.Blocked = true;
         yield return null;
@@ -159,7 +159,7 @@ public class PlaythroughTests
         BattleManager first = BattleManager.Instance;
         Press("TogglePrefab");
         yield return null;
-        Assert.IsNotNull(Object.FindAnyObjectByType<PlatformInputHandler>(), "the enemy did not appear");
+        Assert.IsNotNull(Object.FindAnyObjectByType<Scholar>(), "the enemy did not appear");
         float end = Time.realtimeSinceStartup + 40;
         while (!GameDialog.IsOpen && Time.realtimeSinceStartup < end) yield return null;
         Assert.IsTrue(first.IsOver, "the enemy never defeated an idle player");
@@ -169,7 +169,7 @@ public class PlaythroughTests
         Press("Try again");
         end = Time.realtimeSinceStartup + 10;
         while (first != null && Time.realtimeSinceStartup < end) yield return null; // the screen fades first
-        yield return WaitForScene("AR test", 10);
+        yield return WaitForScene("Battle", 10);
         Assert.IsTrue(first == null, "the battle did not start again");
 
         // Win the second try.
@@ -179,7 +179,7 @@ public class PlaythroughTests
         yield return null;
         yield return null;
         // Touching the enemy before taking the sword must not log an error.
-        Object.FindAnyObjectByType<PlatformInputHandler>().SendMessage("OnInteraction");
+        Object.FindAnyObjectByType<Scholar>().SendMessage("OnInteraction");
         yield return null;
         BattleManager.Instance.EquipWeapon(null);
         Assert.IsTrue(BattleManager.Instance.sword.activeSelf);
@@ -197,7 +197,7 @@ public class PlaythroughTests
 
         // One bottle: it heals once, and only a wounded player drinks it.
         BattleManager battle = BattleManager.Instance;
-        var player = Find<HearthHealthManager>("PlayerManagerBar");
+        var player = Find<HeartHealth>("PlayerManagerBar");
         Assert.IsFalse(battle.HealPlayer(20), "a healthy player must keep the potion");
         var hearts = Find<RectTransform>("HealthBars");
         Vector2 home = hearts.anchoredPosition;
@@ -217,14 +217,14 @@ public class PlaythroughTests
         Assert.AreEqual(home, hearts.anchoredPosition);
 
         GameProgress.SetStep(5);
-        Find<HearthHealthManager>("EnemyManagerBar").TakeDamage(1000);
+        Find<HeartHealth>("EnemyManagerBar").TakeDamage(1000);
         Assert.IsTrue(battle.IsOver);
         player.TakeDamage(1000);
         Assert.IsFalse(GameDialog.IsOpen, "the winner must not lose afterwards");
         float defeated = Time.time;
         while (!SceneFade.IsVisible && Time.time - defeated < 20f) yield return null;
         Assert.Less(Time.time - defeated, 4f, "he must leave at once, not after another spell");
-        yield return WaitForScene("EPILOGUE", 40);
+        yield return WaitForScene("Epilogue", 40);
         Assert.IsFalse(GameProgress.HasStarted, "a finished game starts from the beginning");
 
         Time.timeScale = 1f;
@@ -243,7 +243,7 @@ public class PlaythroughTests
         SessionState.SetInt("vibration", PlayerPrefs.GetInt("settings.vibration", 1));
         PlayerPrefs.SetInt("settings.vibration", 0);
         PrivacyNotice.Seen = false;
-        EditorSceneManager.OpenScene("Assets/Scenes/WelcomeScreen.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/StartScreen.unity");
         yield return new EnterPlayMode();
         yield return null;
         yield return null;
@@ -258,7 +258,7 @@ public class PlaythroughTests
         Press("SettingsButton");
         yield return null;
         yield return null;
-        var button = Find<ButtonSePressedUI>("SoundMusic");
+        var button = Find<PressedButton>("SoundMusic");
         Assert.AreEqual(button.pressedSprite, button.GetComponent<Image>().sprite, "the button must show that the music is off");
         Press("SoundMusic");
         Assert.IsFalse(AudioManager.Instance.GetComponent<AudioSource>().mute);
@@ -305,7 +305,7 @@ public class PlaythroughTests
     {
         GameProgress.AddMarker(4);
         GameProgress.SetItems(new[] { "sword" });
-        EditorSceneManager.OpenScene("Assets/Scenes/IN_GAME_SCENE.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Adventure.unity");
         yield return new EnterPlayMode();
         PhoneCamera.Blocked = true;
         yield return null;

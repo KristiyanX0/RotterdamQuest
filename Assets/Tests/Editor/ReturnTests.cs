@@ -34,7 +34,7 @@ public class ReturnTests
     [UnityTest]
     public IEnumerator YesAndNoBelongOnlyToTheLastPageBeforeTheBattle()
     {
-        Open("IN_GAME_BEFORE_BATTLE");
+        Open("BeforeBattle");
         yield return new EnterPlayMode();
         yield return Begin();
         var pages = Object.FindAnyObjectByType<ImageSwitcherManager>();
@@ -54,7 +54,7 @@ public class ReturnTests
     [UnityTest]
     public IEnumerator TheStoryLeavesNoArrowsOnTheChoiceOfTheRoute()
     {
-        Open("IN_GAME_INTRO");
+        Open("Intro");
         yield return new EnterPlayMode();
         yield return Begin();
         var pages = Object.FindAnyObjectByType<ImageSwitcherManager>();
@@ -80,7 +80,7 @@ public class ReturnTests
 
     // "Drag shield for protection!" : a finger that pulls lets go somewhere else, which is no click.
     [TestCase("Tutorial", "Button (4)")]
-    [TestCase("AR/AR test", "Shield")]
+    [TestCase("Battle", "Shield")]
     public void TheShieldCanBePulled(string scene, string button)
     {
         Open(scene);
@@ -99,7 +99,7 @@ public class ReturnTests
     [Test]
     public void NothingCoversTheLettersOfAHint()
     {
-        Open("IN_GAME_SCENE");
+        Open("Adventure");
         Image key = Object.FindObjectsByType<Image>(FindObjectsInactive.Include).First(i => i.name == "HintButtonIn");
         Assert.AreEqual(0f, key.color.a, "the key is drawn on the hint itself, the button would hide the words behind it");
         Assert.IsTrue(key.raycastTarget);
@@ -109,7 +109,7 @@ public class ReturnTests
     [UnityTest]
     public IEnumerator NothingOnTheMapIsLeftHalfDone()
     {
-        Open("IN_GAME_SCENE");
+        Open("Adventure");
         yield return new EnterPlayMode();
         yield return Begin();
         var sequence = Object.FindAnyObjectByType<SequenceManager>();
@@ -165,22 +165,22 @@ public class ReturnTests
         var hint = Object.FindAnyObjectByType<HintSequence>();
         foreach ((int step, string[] expected) in new[]
         {
-            (10, new[] { "6.2", "6.3" }), // modern art, the traffic light
-            (21, new[] { "13.2", "13.3", "13.4", "13.5" }), // the spell, the friends, the favour, the song
-            (32, new[] { "20.2", "20.3", "20.2", "20.4", "20.5" }), // leapfrog, the ships, the Titanic, the ballad, the lava
+            (10, new[] { "06_2", "06_3" }), // modern art, the traffic light
+            (21, new[] { "13_2", "13_3", "13_4", "13_5" }), // the spell, the friends, the favour, the song
+            (32, new[] { "20_2", "20_3", "20_2", "20_4", "20_5" }), // leapfrog, the ships, the Titanic, the ballad, the lava
         })
         {
             sequence.GoToIndex(step);
             yield return null;
             yield return null;
-            StringAssert.Contains(".1_Hint", hint.target.sprite.name, "on the list of step " + step);
+            StringAssert.EndsWith("_1", hint.target.sprite.name, "on the list of step " + step);
             var sideQuest = Object.FindAnyObjectByType<SideQuestQuestion>();
             for (int quest = 0; quest < expected.Length; quest++)
             {
                 sideQuest.ShowSelectedQuest(quest);
                 yield return null;
                 yield return null;
-                StringAssert.StartsWith(expected[quest] + "_Hint", hint.target.sprite.name, $"step {step}, quest {quest}");
+                Assert.AreEqual("Hint_" + expected[quest], hint.target.sprite.name, $"step {step}, quest {quest}");
             }
             sideQuest.BackToSideQuestQuestion();
             yield return null;

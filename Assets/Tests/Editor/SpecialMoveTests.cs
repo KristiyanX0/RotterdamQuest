@@ -29,12 +29,12 @@ public class SpecialMoveTests
     [Test]
     public void TheScholarGetsFasterWithEveryHeartHeLoses()
     {
-        Assert.AreEqual(0, PlatformInputHandler.StageOf(60, 60));
-        Assert.AreEqual(0, PlatformInputHandler.StageOf(50, 60));
-        Assert.AreEqual(1, PlatformInputHandler.StageOf(40, 60));
-        Assert.AreEqual(1, PlatformInputHandler.StageOf(30, 60));
-        Assert.AreEqual(2, PlatformInputHandler.StageOf(20, 60));
-        Assert.AreEqual(2, PlatformInputHandler.StageOf(0, 60));
+        Assert.AreEqual(0, Scholar.StageOf(60, 60));
+        Assert.AreEqual(0, Scholar.StageOf(50, 60));
+        Assert.AreEqual(1, Scholar.StageOf(40, 60));
+        Assert.AreEqual(1, Scholar.StageOf(30, 60));
+        Assert.AreEqual(2, Scholar.StageOf(20, 60));
+        Assert.AreEqual(2, Scholar.StageOf(0, 60));
     }
 
     [Test]
@@ -65,7 +65,7 @@ public class SpecialMoveTests
     [UnityTest]
     public IEnumerator OnlyAPhotoDuringTheMagicDazesHim()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
         yield return new EnterPlayMode();
         PhoneCamera.Blocked = true;
         yield return null;
@@ -134,7 +134,7 @@ public class SpecialMoveTests
     [UnityTest]
     public IEnumerator ADazedScholarDoesNotFinishHisSpellAndAPerfectBlockHelps()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/AR/AR test.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
         yield return new EnterPlayMode();
         PhoneCamera.Blocked = true;
         yield return null;
@@ -172,9 +172,9 @@ public class SpecialMoveTests
         yield return new ExitPlayMode();
     }
 
-    private static PlatformInputHandler Scholar => PlatformInputHandler.Instance;
-    private static HearthHealthManager Enemy => Find<HearthHealthManager>("EnemyManagerBar");
-    private static HearthHealthManager Player => Find<HearthHealthManager>("PlayerManagerBar");
+    private static Scholar Scholar => Scholar.Instance;
+    private static HeartHealth Enemy => Find<HeartHealth>("EnemyManagerBar");
+    private static HeartHealth Player => Find<HeartHealth>("PlayerManagerBar");
 
     private static T Find<T>(string name) where T : Component =>
         Object.FindObjectsByType<T>(FindObjectsInactive.Include).First(c => c.name == name);

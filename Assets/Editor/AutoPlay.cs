@@ -37,17 +37,17 @@ public static partial class AutoPlay
     }
 
     [MenuItem("Tools/Rotterdam Quest/Play the Game Automatically")]
-    public static void Play() => Start("Assets/Scenes/WelcomeScreen.unity", false);
+    public static void Play() => Start("Assets/Scenes/StartScreen.unity", false);
 
     [MenuItem("Tools/Rotterdam Quest/Play Only the Battle Automatically")]
-    public static void PlayBattle() => Start("Assets/Scenes/AR/AR test.unity", true);
+    public static void PlayBattle() => Start("Assets/Scenes/Battle.unity", true);
 
     /// <summary>Opens every page that the whole game does not visit, then looks at all pages on other screens.</summary>
     [MenuItem("Tools/Rotterdam Quest/Look at All Screen Sizes")]
     public static void PlayScreens()
     {
         SessionState.SetBool(Key + ".Screens", true);
-        Start("Assets/Scenes/WelcomeScreen.unity", false);
+        Start("Assets/Scenes/StartScreen.unity", false);
     }
 
     private static void Start(string scene, bool onlyBattle)
@@ -123,9 +123,9 @@ public static partial class AutoPlay
         yield return Picture("settings");
         yield return Press("SettingsButton");
         yield return Press("Button"); // START
-        yield return WaitFor("IN_GAME_INTRO");
+        yield return WaitFor("Intro");
 
-        for (int page = 0; page < 25 && SceneManager.GetActiveScene().name == "IN_GAME_INTRO"; page++)
+        for (int page = 0; page < 25 && SceneManager.GetActiveScene().name == "Intro"; page++)
         {
             yield return Picture("intro");
             string next = Reachable("RightButton", ">", "'>'", "rightButton", "Right");
@@ -134,24 +134,24 @@ public static partial class AutoPlay
             else
             {
                 Button map = Buttons().FirstOrDefault(b => Calls(b, "LoadScene"));
-                if (map == null) { Problem("no way out of the intro"); SceneManager.LoadScene("IN_GAME_SCENE"); }
+                if (map == null) { Problem("no way out of the intro"); SceneManager.LoadScene("Adventure"); }
                 else yield return Press(map);
                 yield return 1f;
             }
         }
-        yield return WaitFor("IN_GAME_SCENE");
+        yield return WaitFor("Adventure");
         yield return Quest();
-        yield return WaitFor("IN_GAME_BEFORE_BATTLE");
+        yield return WaitFor("BeforeBattle");
         yield return BeforeBattle();
-        yield return WaitFor("AR test");
+        yield return WaitFor("Battle");
         yield return Battle();
-        yield return WaitFor("EPILOGUE");
-        for (int page = 0; page < 15 && SceneManager.GetActiveScene().name == "EPILOGUE"; page++)
+        yield return WaitFor("Epilogue");
+        for (int page = 0; page < 15 && SceneManager.GetActiveScene().name == "Epilogue"; page++)
         {
             yield return Picture("epilogue");
             yield return NextImageOrScene();
         }
-        yield return WaitFor("WelcomeScreen");
+        yield return WaitFor("StartScreen");
         yield return Picture("back at the start");
     }
 
@@ -163,7 +163,7 @@ public static partial class AutoPlay
     private static IEnumerator Screens()
     {
         PrivacyNotice.Seen = false;
-        SceneManager.LoadScene("WelcomeScreen");
+        SceneManager.LoadScene("StartScreen");
         yield return 1f;
         yield return Picture("first start");
         GameDialog.Close();
@@ -186,7 +186,7 @@ public static partial class AutoPlay
 
     private static IEnumerator SidePages(string size)
     {
-        SceneManager.LoadScene("WelcomeScreen");
+        SceneManager.LoadScene("StartScreen");
         yield return 0.8f;
         yield return Picture(size + " welcome");
         foreach (Button button in Buttons()) if (!CanTouch(button)) Problem($"{size}: '{button.name}' cannot be touched");
@@ -233,7 +233,7 @@ public static partial class AutoPlay
     private static IEnumerator Details()
     {
         GameProgress.Reset();
-        SceneManager.LoadScene("IN_GAME_SCENE");
+        SceneManager.LoadScene("Adventure");
         yield return 0.8f;
         var sequence = Object.FindAnyObjectByType<SequenceManager>();
         var map = Object.FindAnyObjectByType<DynamicMapController>();
@@ -270,7 +270,7 @@ public static partial class AutoPlay
     private static IEnumerator AllSteps(string size)
     {
         GameProgress.Finish();
-        SceneManager.LoadScene("IN_GAME_SCENE");
+        SceneManager.LoadScene("Adventure");
         yield return 0.8f;
         Seen.Clear();
         var sequence = Object.FindAnyObjectByType<SequenceManager>();
@@ -293,7 +293,7 @@ public static partial class AutoPlay
     private static IEnumerator BattleScreen(string size)
     {
         GameProgress.SetItems(new[] { "potion", "shield", "sword" });
-        SceneManager.LoadScene("AR test");
+        SceneManager.LoadScene("Battle");
         yield return 0.8f;
         yield return Press("TogglePrefab");
         yield return Press("InventoryButton");
@@ -303,7 +303,7 @@ public static partial class AutoPlay
         yield return Press("InventoryButtonInside");
         yield return Press("CameraButton");
         yield return Picture(size + " spells");
-        Object.FindObjectsByType<HearthHealthManager>().First(h => h.name == "PlayerManagerBar").TakeDamage(1000);
+        Object.FindObjectsByType<HeartHealth>().First(h => h.name == "PlayerManagerBar").TakeDamage(1000);
         yield return 1.6f;
         yield return Picture(size + " defeat");
         GameDialog.Close();
@@ -313,7 +313,7 @@ public static partial class AutoPlay
     {
         yield return 1f;
         yield return Battle();
-        yield return WaitFor("EPILOGUE");
+        yield return WaitFor("Epilogue");
         yield return Picture("epilogue");
     }
 
@@ -380,10 +380,10 @@ public static partial class AutoPlay
 
     private static IEnumerator BeforeBattle()
     {
-        for (int page = 0; page < 12 && SceneManager.GetActiveScene().name == "IN_GAME_BEFORE_BATTLE"; page++)
+        for (int page = 0; page < 12 && SceneManager.GetActiveScene().name == "BeforeBattle"; page++)
         {
             yield return Picture("before battle");
-            Button skip = Buttons().FirstOrDefault(b => Calls(b, "LoadScene", "AR test"));
+            Button skip = Buttons().FirstOrDefault(b => Calls(b, "LoadScene", "Battle"));
             if (skip != null && CanTouch(skip)) yield return Press(skip);
             else yield return NextImageOrScene();
             yield return 0.5f;
@@ -414,10 +414,10 @@ public static partial class AutoPlay
         yield return Picture("battle equipped");
 
         yield return Press("InventoryButtonInside"); // close the bag
-        var enemy = Object.FindAnyObjectByType<PlatformInputHandler>();
+        var enemy = Object.FindAnyObjectByType<Scholar>();
         var animator = enemy.GetComponent<Animator>();
-        var health = Object.FindObjectsByType<HearthHealthManager>().First(h => h.name == "EnemyManagerBar");
-        var own = Object.FindObjectsByType<HearthHealthManager>().First(h => h.name == "PlayerManagerBar");
+        var health = Object.FindObjectsByType<HeartHealth>().First(h => h.name == "EnemyManagerBar");
+        var own = Object.FindObjectsByType<HeartHealth>().First(h => h.name == "PlayerManagerBar");
         double started = EditorApplication.timeSinceStartup, end = started + 150;
         bool pictured = false;
         int blocks = 0, dazes = 0;
@@ -427,7 +427,7 @@ public static partial class AutoPlay
             AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
             float moment = state.normalizedTime % 1f;
             Button shield = FindButton("Shield");
-            if (state.IsName("atack") && moment > 0.35f && moment < 0.5f && shield != null && shield.interactable && shield.GetComponent<ObjectToggle>().isHidden)
+            if (state.IsName("atack") && moment > 0.35f && moment < 0.5f && shield != null && shield.interactable && shield.GetComponent<WeaponMotion>().isHidden)
             {
                 yield return Press(shield);
                 blocks++;

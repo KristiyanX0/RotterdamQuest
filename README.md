@@ -67,13 +67,14 @@ Everything is in `Assets/scripts`.
 | Map and location | `DynamicMapController`, `GeoMap`, `PlayerLocation`, `RouteFill` |
 | Side quests and diamonds | `SideQuestQuestion`, `MapMarkerManager`, `MarkerImage` |
 | Camera and photos | `PhoneCamera`, `CameraPanelManager`, `SwordFromStone` |
-| Battle | `ARPrefabPlacer`, `EnemyInteraction`, `BattleManager`, `BattleSounds` |
+| Battle | `ARPrefabPlacer` and `BattleGround` (where the Scholar stands), `EnemyInteraction`, `BattleManager`, `BattleSounds` |
 | Pages, dialogs, back gesture | `SceneFade`, `PageFade`, `GameDialog`, `BackButton`, `ScreenFit` |
 
 Good to know before changing something:
 
 * The pages are drawn for 1080 x 2400, and `ScreenFit` makes them fit on other screens.
 * Open scenes with `SceneFade.Load`, and keep the screen on with `ScreenAwake.Keep`. Changing `Screen.sleepTimeout` while the game closes crashes it on Android.
+* The battle does not wait for AR to find a surface. `ArBattleTests` checks this in the room that Unity simulates, without a phone.
 * A new city needs its map and its corners in `GeoMap`.
 
 The game uses AR Foundation with ARCore, LeanTween, Native Gallery and MOST Haptic Feedback.

@@ -1110,8 +1110,7 @@ MonoBehaviour:
   prefab: {fileID: 2165390172946847766, guid: 47c84606cc6e5ee9997b7d31f3528d3b, type: 3}
   placementIndicator: {fileID: 2141276174}
   arCamera: {fileID: 728523295}
-  arRaycastManager: {fileID: 1158361550}
-  fallbackTransform: {fileID: 1883247275}
+  advice: {fileID: 1445741793}
 --- !u!4 &414108255
 Transform:
   m_ObjectHideFlags: 0
@@ -1126,7 +1125,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2141276175}
-  - {fileID: 1883247275}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &416228194
@@ -3507,7 +3505,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_PlanePrefab: {fileID: 0}
-  m_DetectionMode: -1
+  m_DetectionMode: 1
 --- !u!114 &1158361550
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4621,7 +4619,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Position your device to face the bridge on a <color=#4FE6FF>flat</color> surface and wait for a <color=#4FE6FF>shadow</color> to appear
+  m_text: Face the bridge and move your device <color=#4FE6FF>slowly</color>. The
+    <color=#4FE6FF>shadow</color> shows where the Scholar will appear
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 94a372258b9bdb27baa757dca925f2b3, type: 2}
   m_sharedMaterial: {fileID: 2197692724814298852, guid: 94a372258b9bdb27baa757dca925f2b3, type: 2}
@@ -6076,37 +6075,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlaySound
   soundClip: {fileID: 8300000, guid: 7808bcc6238a2ccd1a18703fac0f04aa, type: 3}
---- !u!1 &1883247274
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1883247275}
-  m_Layer: 0
-  m_Name: Transformation
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1883247275
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1883247274}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 453.3, y: 915.5, z: 14.8}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 414108255}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1918543921
 GameObject:
   m_ObjectHideFlags: 0
@@ -6181,7 +6149,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 19}
+  m_AnchoredPosition: {x: 0, y: -760}
   m_SizeDelta: {x: 980, y: 422}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1936538394
@@ -7207,7 +7175,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -768587134, guid: c966eb2570706b3aeaa8a87e34a1fc19, type: 3}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.23529412}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

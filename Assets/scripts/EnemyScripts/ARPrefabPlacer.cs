@@ -1,22 +1,35 @@
 using System.Collections;
-using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.XR.ARFoundation; // For ARRaycastManager
+using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
+/// <summary>
+/// The moment before the battle: shows as a shadow where the Scholar will stand, and puts him there.
+/// The battle can begin at once, also without AR. AR only makes the height of the ground better, see <see cref="BattleGround"/>.
+/// </summary>
 public class ARPrefabPlacer : MonoBehaviour
 {
     public GameObject prefab; // Prefab to instantiate
     public GameObject placementIndicator; // Placement indicator
     public Camera arCamera; // Assign the AR camera in the Inspector
-    public ARRaycastManager arRaycastManager; // AR Raycast Manager for surface detection
-    public Transform fallbackTransform; // Fallback transform for placement
-    
-    private bool isPlacementValid = false; // Tracks if a valid placement position is found
-    private Vector3 placementPosition; // Current placement position
-    private Quaternion placementRotation; // Current placement rotation
-    private static readonly List<ARRaycastHit> hits = new List<ARRaycastHit>(); // Store raycast hits
+    [SerializeField] private TMP_Text advice; // the sign under the shadow
+
+    private const float GroundMetresPerSecond = 3f;
+    private const float SecondsBeforeAdvice = 1.5f; // every phone needs a moment to begin
+
+    private ARPlaneManager planes;
+    private SpriteRenderer shadow;
+    private float? ground;
+    private float lift; // of the middle of the figure over the ground
+    private string instruction;
+    private float lostSince;
+
+    // Black alone is not seen in the evening, when the game is played.
+    private static readonly Color Dark = new Color(0f, 0f, 0f, 0.55f);
+    private static readonly Color Glow = new Color(0.31f, 0.9f, 1f, 0.5f);
+    private const float SecondsOfGlow = 2f;
 
     private static readonly Color NightSky = new Color(0.02f, 0.11f, 0.2f);
 
@@ -31,9 +44,12 @@ public class ARPrefabPlacer : MonoBehaviour
         arCamera.backgroundColor = NightSky; // seen only when the camera is closed
         ScreenAwake.Keep(true); // the player looks around without touching the screen
         placementIndicator.SetActive(true);
-        placementIndicator.transform.position = fallbackTransform.position;
-        placementIndicator.transform.rotation = fallbackTransform.rotation;
-        placementIndicator.transform.localScale = prefab.transform.localScale;
+        shadow = placementIndicator.GetComponent<SpriteRenderer>();
+        lift = BattleGround.LiftOf(prefab);
+        planes = FindAnyObjectByType<ARPlaneManager>();
+        if (advice != null) instruction = advice.text;
+        lostSince = Time.unscaledTime;
+        FollowThePlayer();
     }
 
     void OnDestroy() => ScreenAwake.Keep(false);
@@ -43,39 +59,52 @@ public class ARPrefabPlacer : MonoBehaviour
         if (placedPrefab != null)
         {
             placementIndicator.SetActive(false);
-            return; // the search for a surface is slow and not needed any more
+            return;
         }
 
-        isPlacementValid = TryGetPlacementPosition(out placementPosition, out placementRotation);
-
-        if (isPlacementValid)
-        {
-            placementIndicator.SetActive(true);
-            placementIndicator.transform.position = placementPosition + new Vector3(0, placementIndicator.GetComponent<Collider>().bounds.extents.y, 0);
-            placementIndicator.transform.rotation = placementRotation;
-        }
+        GiveAdvice();
+        shadow.color = Color.Lerp(Dark, Glow, 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / SecondsOfGlow));
+        FollowThePlayer();
     }
 
-    private bool TryGetPlacementPosition(out Vector3 position, out Quaternion rotation)
+    private void FollowThePlayer()
     {
-        // Look for a surface under the center of the screen. Finds nothing where AR does not run.
-        var screenCenter = new Vector2(Screen.width / 2f, Screen.height / 2f);
-        if (arRaycastManager.Raycast(screenCenter, hits, TrackableType.PlaneWithinPolygon))
-        {
-            position = hits[0].pose.position;
-            rotation = hits[0].pose.rotation;
-            return true;
-        }
+        Transform phone = arCamera.transform;
+        float found = BattleGround.Find(planes, phone.position.y) ?? phone.position.y - BattleGround.UsualHeight;
+        ground = ground.HasValue ? Mathf.MoveTowards(ground.Value, found, GroundMetresPerSecond * Time.unscaledDeltaTime) : found;
 
-        position = Vector3.zero;
-        rotation = Quaternion.identity;
-        return false;
+        placementIndicator.transform.SetPositionAndRotation(
+            BattleGround.InFrontOf(phone, ground.Value) + Vector3.up * lift,
+            Quaternion.LookRotation(BattleGround.Ahead(phone)));
+    }
+
+    // What the player can do when AR has lost its way. The battle may begin all the same.
+    private void GiveAdvice()
+    {
+        if (advice == null) return;
+        bool lost = ARSession.state == ARSessionState.SessionInitializing;
+        if (!lost) lostSince = Time.unscaledTime;
+        string text = lost && Time.unscaledTime - lostSince > SecondsBeforeAdvice ? AdviceFor(ARSession.notTrackingReason) : instruction;
+        if (advice.text != text) advice.text = text;
+    }
+
+    public static string AdviceFor(NotTrackingReason reason)
+    {
+        switch (reason)
+        {
+            case NotTrackingReason.InsufficientLight: return "It is too dark for his magic. Find a <color=#4FE6FF>brighter</color> spot";
+            case NotTrackingReason.InsufficientFeatures: return "Point your device at the <color=#4FE6FF>ground</color>, not at the sky or an empty wall";
+            case NotTrackingReason.ExcessiveMotion: return "Not so fast, brave one! Move your device <color=#4FE6FF>slowly</color>";
+            default: return "Move your device <color=#4FE6FF>slowly</color> from side to side";
+        }
     }
 
     public void TogglePrefab()
     {
         if (placedPrefab != null) return; // two enemies would share one health bar
         placedPrefab = Instantiate(prefab, placementIndicator.transform.position, placementIndicator.transform.rotation);
+        // This object is switched off now, so he watches the ground himself.
+        placedPrefab.AddComponent<StandOnGround>().Begin(planes, arCamera.transform, lift);
     }
 
     // AR asks for the camera by itself. If the player refuses, the screen stays black, so explain why.

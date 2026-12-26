@@ -131,6 +131,46 @@ public class SceneTests
         Assert.IsEmpty(blurred);
     }
 
+    /// <summary>A photo that ends a few pixels before the edge of the page shows a thin line of what lies under it.</summary>
+    [Test]
+    public void DrawingsReachTheEdgesOfThePage()
+    {
+        var lines = new List<string>();
+        foreach (string path in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art" }).Select(AssetDatabase.GUIDToAssetPath))
+        {
+            if (!path.EndsWith(".png") || path.Contains("/Templates/") || !(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            if (width != 1080 || height != 2400) continue;
+
+            var page = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            page.LoadImage(System.IO.File.ReadAllBytes(path));
+            Color32[] pixels = page.GetPixels32();
+            UnityEngine.Object.DestroyImmediate(page);
+
+            foreach (string side in new[] { "left", "right", "top", "bottom" })
+            {
+                bool upright = side == "left" || side == "right";
+                int length = upright ? height : width;
+                Color32 At(int depth, int along) => pixels[side switch
+                {
+                    "left" => along * width + depth,
+                    "right" => along * width + width - 1 - depth,
+                    "bottom" => depth * width + along,
+                    _ => (height - 1 - depth) * width + along
+                }];
+                for (int depth = 1; depth <= 40; depth++)
+                {
+                    int jumps = Enumerable.Range(0, length / 4).Count(i => Differ(At(depth - 1, i * 4), At(depth, i * 4)));
+                    if (jumps > length / 4 * 0.55f) lines.Add($"{path}: a line of {depth} px on the {side}");
+                }
+            }
+        }
+        Assert.IsEmpty(lines);
+    }
+
+    private static bool Differ(Color32 a, Color32 b) =>
+        Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b), Mathf.Abs(a.a - b.a)) > 12;
+
     private static string PathOf(Transform item) => item.parent == null ? item.name : PathOf(item.parent) + "/" + item.name;
 
     private static Rect BoxOn(RectTransform screen, RectTransform item)

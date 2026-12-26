@@ -9,7 +9,7 @@ A walk through the centre of Rotterdam as a pixel-art adventure for Android. The
   <img src="Store/screenshots/3.png" width="19%" alt="The map with the first instruction">
   <img src="Store/screenshots/4.png" width="19%" alt="A main quest">
   <img src="Store/screenshots/6.png" width="19%" alt="A place unveiled by a side quest">
-  <img src="Store/screenshots/8.png" width="19%" alt="The final battle">
+  <img src="Store/screenshots/8.png" width="19%" alt="The final battle: a special move and the moment for a photo">
 </p>
 
 ## The game
@@ -54,6 +54,7 @@ The game needs Android 8.0 or newer. A bundle for the store must be signed with 
 * **Automatic tests:** Window > General > Test Runner > EditMode.
 * **Robots,** in Tools > Rotterdam Quest. They save pictures in `Builds/AutoPlay`:
   * *Play the Game Automatically* plays from start to end.
+  * *Play Only the Battle Automatically* starts at the final battle.
   * *Look at All Screen Sizes* opens the pages on five kinds of screens.
   * *Play Without Following the Way* presses random things, turns back and leaves quests halfway.
 
@@ -80,7 +81,7 @@ Templates and drawings that are only needed to make new pages are in `Design`, o
 
 Good to know before changing something:
 
-* The pages are drawn for 1080 x 2400, and `ScreenFit` makes them fit on other screens.
+* The pages are drawn for 1080 x 2400, and `ScreenFit` makes them fit on other screens. A new drawing of a whole page must have this size and reach all four edges, otherwise a thin line of what lies under it shows. `SceneTests` checks this, and that everything on the screens is in line.
 * Open scenes with `SceneFade.Load`, and keep the screen on with `ScreenAwake.Keep`. Changing `Screen.sleepTimeout` while the game closes crashes it on Android.
 * The battle does not wait for AR to find a surface. `ArBattleTests` checks this in the room that Unity simulates, without a phone.
 * A new city needs its map and its corners in `GeoMap`.

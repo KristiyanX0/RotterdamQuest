@@ -17,6 +17,9 @@ public class CameraButton : MonoBehaviour
 
     private const float SecondsOfPreview = 2.5f;
 
+    /// <summary>The camera covers the map and its buttons.</summary>
+    public bool IsOpen => cameraDisplayObject.activeInHierarchy;
+
     void Start()
     {
         phoneCamera = new PhoneCamera(cameraDisplayObject.GetComponent<RawImage>());

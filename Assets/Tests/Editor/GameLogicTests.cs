@@ -376,6 +376,23 @@ public class GameLogicTests
         finally { Object.DestroyImmediate(display.gameObject); }
     }
 
+    [TestCase(TextureFormat.RGB24)] // the camera
+    [TestCase(TextureFormat.RGBA32)] // a picture of the screen
+    public void PhotoIsSavedTheRightWayUp(TextureFormat format)
+    {
+        var photo = new Texture2D(32, 64, format, false);
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 32; x++) photo.SetPixel(x, y, y < 32 ? Color.red : x < 16 ? Color.green : Color.blue);
+        photo.Apply();
+        var saved = new Texture2D(2, 2);
+        Assert.IsTrue(saved.LoadImage(GalleryService.ToJpg(photo).Result));
+        Assert.AreEqual(new Vector2Int(32, 64), new Vector2Int(saved.width, saved.height));
+        Assert.Greater(saved.GetPixel(8, 8).r, 0.8f);
+        Assert.Greater(saved.GetPixel(6, 56).g, 0.8f);
+        Assert.Greater(saved.GetPixel(26, 56).b, 0.8f);
+        Object.DestroyImmediate(photo);
+        Object.DestroyImmediate(saved);
+    }
+
     [TestCase(1080, 2400, 0f)]
     [TestCase(1536, 2048, 0f)]
     [TestCase(1080, 2520, 240f)]

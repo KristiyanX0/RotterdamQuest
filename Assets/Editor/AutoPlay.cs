@@ -527,6 +527,8 @@ public static partial class AutoPlay
 
     private static IEnumerator Press(Button button)
     {
+        // A new page can be touched only after it is drawn.
+        for (int wait = 0; wait < 10 && !TopObject(button, out _); wait++) yield return 0.1f;
         if (!TopObject(button, out GameObject top)) Problem($"button '{button.name}' is outside the screen");
         else if (!top.transform.IsChildOf(button.transform)) Problem($"button '{button.name}' is covered by '{top.name}'");
         ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);

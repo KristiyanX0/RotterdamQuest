@@ -7,6 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 public class SceneTests
 {
@@ -53,6 +54,91 @@ public class SceneTests
         PhoneCamera.Blocked = true;
         for (int frame = 0; frame < 90; frame++) yield return null;
         yield return new ExitPlayMode();
+    }
+
+    private static readonly (string left, string right)[] PairsOfButtons =
+        { ("YES", "NO"), ("<", ">"), ("FailButton", "CameraButton"), ("BackButton", "TakePhotoButton") };
+
+    /// <summary>
+    /// Measures every page on a screen of 1080 x 2400. One pixel was enough to see the live camera beside its frame,
+    /// so whatever is made for the whole width must reach both sides, and buttons in pairs must mirror each other.
+    /// </summary>
+    [Test]
+    public void EverythingIsInLine([ValueSource(nameof(BuildScenes))] string path)
+    {
+        EditorSceneManager.OpenScene(path);
+        var wrong = new List<string>();
+        foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include))
+        {
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            if (!canvas.isRootCanvas || scaler == null || canvas.renderMode == RenderMode.WorldSpace) continue;
+            var screen = (RectTransform)canvas.transform;
+            float width = scaler.referenceResolution.x, height = width * 2400f / 1080f;
+            scaler.enabled = false;
+            canvas.renderMode = RenderMode.WorldSpace; // only so its size can be chosen
+            screen.localScale = Vector3.one;
+            screen.sizeDelta = new Vector2(width, height);
+            Canvas.ForceUpdateCanvases();
+
+            foreach (Graphic layer in canvas.GetComponentsInChildren<Graphic>(true))
+            {
+                string name = PathOf(layer.transform);
+                if (name.ToLower().Contains("/references/") || layer is TMPro.TMP_Text) continue; // drawings to compare with
+                Rect box = BoxOn(screen, layer.rectTransform);
+                if (box.width < width * 0.97f) continue;
+                float left = box.xMin + width / 2f, right = width / 2f - box.xMax;
+                if (left > 0.5f || right > 0.5f) wrong.Add($"{name}: left {left:0.#}, right {right:0.#}");
+                if (box.height < height * 0.98f || box.height > height * 1.02f) continue;
+                float bottom = box.yMin + height / 2f, top = height / 2f - box.yMax;
+                if (Mathf.Min(Mathf.Abs(bottom), Mathf.Abs(top)) < 8f && Mathf.Max(bottom, top) > 0.5f)
+                    wrong.Add($"{name}: bottom {bottom:0.#}, top {top:0.#}");
+            }
+            foreach (RectTransform one in canvas.GetComponentsInChildren<RectTransform>(true))
+                foreach ((string left, string right) in PairsOfButtons)
+                {
+                    if (one.name != left || !(one.parent.Find(right) is RectTransform other)) continue;
+                    Vector2 a = BoxOn(screen, one).center, b = BoxOn(screen, other).center;
+                    if (b.x - a.x < 20f || a.y < -height / 2f) continue; // only one of them is shown, or they are off the screen
+                    if (Mathf.Abs(a.x + b.x) > 0.5f || Mathf.Abs(a.y - b.y) > 0.5f) wrong.Add($"{PathOf(one)} {a} and {right} {b}");
+                }
+        }
+        Assert.IsEmpty(wrong, string.Join("\n", wrong));
+    }
+
+    [Test]
+    public void SpecialMovesStandEvenly()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity");
+        Transform panel = Object.FindObjectsByType<Button>(FindObjectsInactive.Include).First(b => b.name == "EffectButtonMiddle").transform.parent;
+        Vector2[] places = new[] { "EffectButtonLeft", "EffectButtonMiddle", "EffectButtonRight" }
+            .Select(name => (Vector2)panel.Find(name).localPosition).ToArray();
+        Assert.AreEqual(places[1].x - places[0].x, places[2].x - places[1].x, 0.5f);
+        Assert.IsTrue(places.All(place => Mathf.Abs(place.y - places[0].y) < 0.5f));
+    }
+
+    /// <summary>The pages are drawn for exactly this screen. Made smaller and stretched again they are blurred.</summary>
+    [Test]
+    public void DrawingsOfWholePagesKeepTheirSize()
+    {
+        IEnumerable<string> blurred = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art" }).Select(AssetDatabase.GUIDToAssetPath)
+            .Where(path =>
+            {
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) return false;
+                importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+                TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
+                return width <= 1200 && height <= 2520 && (android.overridden ? android.maxTextureSize : importer.maxTextureSize) < height;
+            });
+        Assert.IsEmpty(blurred);
+    }
+
+    private static string PathOf(Transform item) => item.parent == null ? item.name : PathOf(item.parent) + "/" + item.name;
+
+    private static Rect BoxOn(RectTransform screen, RectTransform item)
+    {
+        var corners = new Vector3[4];
+        item.GetWorldCorners(corners);
+        Vector3[] points = corners.Select(corner => screen.InverseTransformPoint(corner)).ToArray();
+        return Rect.MinMaxRect(points.Min(p => p.x), points.Min(p => p.y), points.Max(p => p.x), points.Max(p => p.y));
     }
 
     [Test]

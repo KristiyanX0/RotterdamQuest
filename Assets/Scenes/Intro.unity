@@ -202,8 +202,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -0.0009765625}
-  m_SizeDelta: {x: 1080, y: 2400.2}
+  m_AnchoredPosition: {x: 0, y: -0.00012207031}
+  m_SizeDelta: {x: 1080, y: 2399.9998}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &226599837
 MonoBehaviour:
@@ -429,7 +429,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -0.00048115302, y: -427.3873}
-  m_SizeDelta: {x: 1080, y: 579}
+  m_SizeDelta: {x: 1080, y: 578}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!95 &347837213
 Animator:
@@ -755,8 +755,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0.0009765625}
-  m_SizeDelta: {x: 0, y: 0.19995117}
+  m_AnchoredPosition: {x: 0, y: -0.00012207031}
+  m_SizeDelta: {x: 0, y: -0.00024412572}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &600242682
 MonoBehaviour:
@@ -913,8 +913,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.00012207031, y: 0.0015869141}
-  m_SizeDelta: {x: 0.00012207, y: 0.0036621}
+  m_AnchoredPosition: {x: -0.0005493164, y: -1.4094238}
+  m_SizeDelta: {x: 0.00012207, y: 2.600342}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &858390555
 MonoBehaviour:
@@ -990,8 +990,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.00043818698, y: -0.000061035156}
-  m_SizeDelta: {x: 1080, y: 2399.294}
+  m_AnchoredPosition: {x: -0.00047734036, y: -2.387268}
+  m_SizeDelta: {x: 1080, y: 2400}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &921594390
 MonoBehaviour:
@@ -1006,7 +1006,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_AspectMode: 0
-  m_AspectRatio: 0.45013243
+  m_AspectRatio: 0.45
 --- !u!114 &921594391
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1322,7 +1322,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -101, y: -1080}
+  m_AnchoredPosition: {x: -102, y: -1077}
   m_SizeDelta: {x: 62, y: 62}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1090732268
@@ -1469,8 +1469,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.00061035156, y: -2.3857422}
-  m_SizeDelta: {x: -0.0008544925, y: 1.1474609}
+  m_AnchoredPosition: {x: -0.00048828125, y: -2.387329}
+  m_SizeDelta: {x: -0.0009765627, y: 0.7060547}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1597754801
 MonoBehaviour:
@@ -1534,6 +1534,7 @@ MonoBehaviour:
   rightButton: {fileID: 1778766183}
   listOfButtons: []
   navigationMode: 2
+  onlyOnLastPage: {fileID: 0}
 --- !u!114 &1597754802
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1585,7 +1586,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_AspectMode: 0
-  m_AspectRatio: 0.44991732
+  m_AspectRatio: 0.45
 --- !u!1 &1778766181
 GameObject:
   m_ObjectHideFlags: 0
@@ -1624,7 +1625,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 102.5, y: -1074.5}
+  m_AnchoredPosition: {x: 102, y: -1077}
   m_SizeDelta: {x: 62, y: 62}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1778766183

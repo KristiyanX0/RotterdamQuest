@@ -145,6 +145,45 @@ public class PlaythroughTests
         yield return new ExitPlayMode();
     }
 
+    /// <summary>Taking a photo keeps the phone busy for a second. That time must not count as time to look at it.</summary>
+    [UnityTest]
+    public IEnumerator PhotoIsShownAfterASlowMoment()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/Adventure.unity");
+        yield return new EnterPlayMode();
+        PhoneCamera.Blocked = true;
+        yield return null;
+        PhotoPreview preview = PhotoPreview.Show(Object.FindAnyObjectByType<Canvas>().transform, new Texture2D(108, 240), 0.5f);
+        System.Threading.Thread.Sleep(900);
+        for (int frame = 0; frame < 3; frame++) yield return null;
+        Assert.IsTrue(preview != null, "the photo was closed before anybody saw it");
+        for (float end = Time.realtimeSinceStartup + 3f; preview != null && Time.realtimeSinceStartup < end;) yield return null;
+        Assert.IsTrue(preview == null, "and it must still close by itself");
+        yield return new ExitPlayMode();
+    }
+
+    /// <summary>The hand points at buttons of the map. Over the open camera it would point at nothing.</summary>
+    [UnityTest]
+    public IEnumerator HandOfTheTutorialIsNotOverTheCamera()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/Adventure.unity");
+        yield return new EnterPlayMode();
+        PhoneCamera.Blocked = true;
+        for (int frame = 0; frame < 5; frame++) yield return null;
+        var hand = Object.FindAnyObjectByType<ArrowController>();
+        Assert.IsNotNull(hand, "a new game begins with the hand");
+        var camera = Object.FindAnyObjectByType<CameraButton>(FindObjectsInactive.Include);
+        camera.startCameraButton.onClick.Invoke();
+        yield return null;
+        yield return null;
+        Assert.AreEqual(0f, hand.GetComponent<CanvasGroup>()?.alpha ?? 1f, "the hand is over the camera");
+        camera.stopCameraButton.onClick.Invoke();
+        yield return null;
+        yield return null;
+        Assert.AreEqual(1f, hand.GetComponent<CanvasGroup>().alpha, "the hand must come back");
+        yield return new ExitPlayMode();
+    }
+
     [UnityTest]
     public IEnumerator BattleCanBeLostRetriedAndWon()
     {

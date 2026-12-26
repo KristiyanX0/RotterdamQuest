@@ -11,17 +11,18 @@ public class PhotoPreview : MonoBehaviour
     private const float FrameWidth = 14f;
     private const float ShrinkSeconds = 0.25f;
 
-    private static readonly Color Shade = new Color(0f, 0.08f, 0.14f, 0.85f);
+    private static readonly Color Shade = new Color(0f, 0.08f, 0.14f, 1f); // the live camera must not be seen beside the photo
 
     private RectTransform frame;
     private Texture2D photo;
-    private float openedAt;
+    private int openedInFrame;
+    private float? openedAt; // from the first picture on the screen: taking a photo keeps the phone busy for a while
     private float closeAfter;
 
     /// <param name="closeAfter">Seconds until it closes by itself. Zero keeps it open.</param>
     public static PhotoPreview Show(Transform parent, Texture2D photo, float closeAfter = 0f)
     {
-        // The page behind the photo has the same drawings, so it is made dark.
+        // The page behind the photo has the same drawings, so it is covered.
         var shade = new GameObject("PhotoPreview", typeof(RectTransform)).AddComponent<Image>();
         shade.color = Shade;
         shade.raycastTarget = false; // the buttons around it keep working
@@ -51,7 +52,7 @@ public class PhotoPreview : MonoBehaviour
         preview.frame = rect;
         preview.photo = photo;
         preview.closeAfter = closeAfter;
-        preview.openedAt = Time.unscaledTime;
+        preview.openedInFrame = Time.frameCount;
         return preview;
     }
 
@@ -59,7 +60,9 @@ public class PhotoPreview : MonoBehaviour
 
     private void Update()
     {
-        float age = Time.unscaledTime - openedAt;
+        if (Time.frameCount == openedInFrame) return; // the clock of this frame is from before the photo
+        openedAt ??= Time.unscaledTime;
+        float age = Time.unscaledTime - openedAt.Value;
         frame.localScale = Vector3.one * Mathf.SmoothStep(1f, ShownSize, age / ShrinkSeconds);
         if (closeAfter > 0f && age > closeAfter) Close();
     }

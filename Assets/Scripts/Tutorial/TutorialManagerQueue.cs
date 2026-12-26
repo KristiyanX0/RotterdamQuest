@@ -12,7 +12,19 @@ public class TutorialManagerQueue : MonoBehaviour
     [SerializeField] private List<GameObject> ObjectToDeactivate; 
     
     private List<TutorialDataWrapper> tutorialQueue = new List<TutorialDataWrapper>();
+    private CameraButton cameraButton;
+    private CanvasGroup hand;
 
+
+    void Awake()
+    {
+        cameraButton = FindAnyObjectByType<CameraButton>(FindObjectsInactive.Include);
+        hand = arrow.arrow.gameObject.AddComponent<CanvasGroup>();
+        hand.blocksRaycasts = hand.interactable = false; // it only points
+    }
+
+    // The hand points at buttons of the map, so it waits while the camera covers them.
+    void LateUpdate() => hand.alpha = cameraButton != null && cameraButton.IsOpen ? 0f : 1f;
 
     void Start()
     {

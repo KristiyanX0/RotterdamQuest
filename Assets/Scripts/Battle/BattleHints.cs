@@ -25,7 +25,7 @@ public class BattleHints : MonoBehaviour
 
         Scholar enemy = Scholar.Instance;
         Hint hint = Choose(BattleManager.Instance.sword.activeSelf && shield.activeSelf,
-            player.currentHealth / player.Max, enemy != null && enemy.IsAttacking, toldAboutAttacks);
+            player.currentHealth / player.Max, enemy != null && (enemy.IsAttacking || enemy.IsFurious), toldAboutAttacks);
         if (hint == Hint.Daze || hint == Hint.Attacks) toldAboutAttacks = !toldAboutAttacks;
         ImageResizer.AdjustImageToSprite(target, pictures[(int)hint]);
     }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PlayerHealth
   m_EditorClassIdentifier: 
   maxHealthAmount: 60
-  singleHit: 7.5
+  singleHit: 5
   singleHeal: 0
   shieldDefense: 20
   hearts:

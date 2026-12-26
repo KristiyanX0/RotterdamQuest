@@ -83,7 +83,9 @@ public static partial class AutoPlay
 
     private static void OnLog(string message, string stack, LogType type)
     {
-        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) Problem("console: " + message.Split('\n')[0]);
+        // A missing animation is only a warning for Unity, but the player sees an empty page.
+        bool lostAnimation = message.Contains("State could not be found") || message.Contains("Invalid Layer Index");
+        if (lostAnimation || type == LogType.Error || type == LogType.Exception || type == LogType.Assert) Problem("console: " + message.Split('\n')[0]);
     }
 
     private static void Step()

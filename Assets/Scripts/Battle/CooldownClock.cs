@@ -46,13 +46,14 @@ public class CooldownClock : MonoBehaviour
         return clock;
     }
 
-    public void Show(float partLeft, float secondsLeft)
+    /// <param name="locked">Dark without a number: not now, whatever the time says.</param>
+    public void Show(float partLeft, float secondsLeft, bool locked)
     {
         PartLeft = partLeft;
-        gameObject.SetActive(partLeft > 0f);
-        if (partLeft <= 0f) return;
-        if (ring != null) ring.fillAmount = 1f - partLeft;
-        string text = Mathf.CeilToInt(secondsLeft).ToString();
+        gameObject.SetActive(partLeft > 0f || locked);
+        if (partLeft <= 0f && !locked) return;
+        if (ring != null) ring.fillAmount = partLeft > 0f ? 1f - partLeft : 0f;
+        string text = partLeft > 0f ? Mathf.CeilToInt(secondsLeft).ToString() : "";
         if (seconds.text != text) seconds.text = text;
     }
 

@@ -153,4 +153,24 @@ public class SceneTests
             Assert.AreEqual(((RectTransform)part).sizeDelta, drawn, part.name);
         }
     }
+
+    // The pages of the story play an animation by the name of its file.
+    [TestCase("Assets/Scenes/Intro.unity"), TestCase("Assets/Prefabs/CanvasHowToPlay.prefab")]
+    public void EveryPageOfTheStoryFindsItsAnimation(string path)
+    {
+        SpriteAnimationManager[] pages;
+        if (path.EndsWith(".prefab")) pages = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<SpriteAnimationManager>(true);
+        else
+        {
+            EditorSceneManager.OpenScene(path);
+            pages = UnityEngine.Object.FindObjectsByType<SpriteAnimationManager>(FindObjectsInactive.Include);
+        }
+        Assert.IsNotEmpty(pages);
+        foreach (SpriteAnimationManager page in pages)
+        {
+            var controller = (UnityEditor.Animations.AnimatorController)page.animator.runtimeAnimatorController;
+            string[] states = controller.layers[0].stateMachine.states.Select(s => s.state.name).ToArray();
+            foreach (AnimationClip clip in page.animations) CollectionAssert.Contains(states, clip.name);
+        }
+    }
 }

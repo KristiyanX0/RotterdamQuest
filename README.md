@@ -17,7 +17,7 @@ A walk through the centre of Rotterdam as a pixel-art adventure for Android. The
 * **A real route.** It starts at the Santa statue on Eendrachtsplein. The map follows the GPS, the pages turn when you arrive, and the walked part of the way fills with colour.
 * **Main quests.** The Trash Goblin, the Forbidden Alley of Taverns and the Iron Dragon. Each ends with a photo with its own effect and gives you something for the battle: a potion, a shield and a sword.
 * **Side quests.** Small challenges to do with friends. Each one unveils a real café, bar or shop as a diamond on the map. You can leave them at any moment.
-* **The final battle.** Raise the shield when the Scholar attacks. Pick a special move and take his photo during the magic to daze him, then strike. Every move rests afterwards, and he gets faster with every heart he loses.
+* **The final battle.** Raise the shield when the Scholar attacks. Pick a special move and take his photo during the magic to daze him, then strike. Every move rests afterwards. When he wakes up he is furious, and only the shield helps. He gets faster with every heart he loses.
 * **Made for a walk.** Progress is saved, the screen stays on, and the game can also be played without access to the location or the camera.
 * **Private.** No advertisements, purchases or accounts. The location and the photos stay on the phone. See the [privacy policy](Store/privacy-policy.md).
 

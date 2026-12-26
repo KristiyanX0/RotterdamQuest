@@ -8,8 +8,9 @@ using Random = UnityEngine.Random;
 
 /// <summary>
 /// The Forsaken Scholar: attacks, moves around the player, gets dazed by a photo of a special move and
-/// takes hits of the sword. With every heart he loses he gets faster, and with the last one he may
-/// attack twice in a row. The names of the private methods are used by the animation events.
+/// takes hits of the sword. When he wakes up he is furious: no magic
+/// works on him until his next spell is over, so the shield is needed. With every heart he loses he gets
+/// faster, and with the last one he may attack twice in a row. The names of the private methods are used by the animation events.
 /// </summary>
 [RequireComponent(typeof(Animator), typeof(SpriteRenderer))]
 public class Scholar : MonoBehaviour
@@ -24,6 +25,7 @@ public class Scholar : MonoBehaviour
     private const float SecondsBeforeSecondAttack = 0.3f;
     private const float ChanceOfSecondAttack = 0.4f;
     private const float SecondsOutOfSight = 1.5f;
+    private const float SecondsUntilRevenge = 0.9f;
 
     // From three hearts to one
     private static readonly float[] Pace = { 1f, 1.2f, 1.4f };
@@ -57,6 +59,7 @@ public class Scholar : MonoBehaviour
     private float nextHealTime;
     private float seenAt;
     private bool attackedTwice;
+    private float furyEnds;
     private bool leaving;
 
     public static Scholar Instance { get; private set; }
@@ -66,6 +69,10 @@ public class Scholar : MonoBehaviour
 
     public bool EnemycanBeAttacked { get; private set; }
     public bool IsDazed => daze != null;
+
+    /// <summary>He has just woken up. The special moves wait until he has attacked.</summary>
+    public bool IsFurious { get; private set; }
+
     public bool IsAttacking => Time.time < attackEnds;
 
     private static bool BattleIsOver => BattleManager.Instance == null || BattleManager.Instance.IsOver;
@@ -109,6 +116,7 @@ public class Scholar : MonoBehaviour
         if (TryGetTouch(out Vector2 position) && !IsOverButton(position) && IsOverEnemy(position)) OnInteraction();
 
         if (!IsAttacking) animator.speed = 1f;
+        if (IsFurious && Time.time > furyEnds) IsFurious = false;
         if (!IsDazed && !IsAttacking && Time.time >= nextAttackTime) BeginAttack();
 
         if (Time.time >= nextHealTime)
@@ -126,6 +134,7 @@ public class Scholar : MonoBehaviour
         animator.speed = pace;
         animator.CrossFadeInFixedTime(AttackState, 0.15f, 0, 0f);
         attackEnds = Time.time + SecondsOfAttack / pace;
+        if (IsFurious) furyEnds = attackEnds;
 
         attackedTwice = !attackedTwice && Stage == 2 && Random.value < ChanceOfSecondAttack;
         nextAttackTime = attackEnds + (attackedTwice ? SecondsBeforeSecondAttack : Random.Range(Pause[Stage].x, Pause[Stage].y));
@@ -247,16 +256,19 @@ public class Scholar : MonoBehaviour
         daze = null;
         if (enemyHealth.IsEmpty) yield break;
         animator.CrossFadeInFixedTime(IdleState, 0.2f, 0, 0f);
-        nextAttackTime = Time.time + Random.Range(Pause[Stage].x, Pause[Stage].y);
-        steps.GoSomewhereElse();
+        IsFurious = true;
+        furyEnds = float.PositiveInfinity;
+        nextAttackTime = Time.time + SecondsUntilRevenge;
+        BattleCall.Say("He is furious! Raise your <color=#C2185B>shield</color>");
     }
 
     // ---- Animation events ----
 
     private void Attack()
     {
-        // The end of a broken spell must not hurt.
-        if (!BattleIsOver && IsAttacking) playerHealth.TakeDamage(enemySettings.singleHit);
+        if (!IsAttacking) return; // the end of a broken spell must not hurt
+        IsFurious = false;
+        if (!BattleIsOver) playerHealth.TakeDamage(enemySettings.singleHit);
     }
 
     public void OnDefeatedAnimationComplete()

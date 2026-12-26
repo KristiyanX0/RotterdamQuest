@@ -118,16 +118,27 @@ public class SpecialMoveTests
         // Three strikes, not one more, and not all at the same moment.
         Scholar.SendMessage("OnInteraction");
         Scholar.SendMessage("OnInteraction");
-        Assert.AreEqual(52.5f, Enemy.currentHealth);
+        Assert.AreEqual(55f, Enemy.currentHealth);
         yield return Wait(0.6f);
         Scholar.SendMessage("OnInteraction");
         yield return Wait(0.6f);
         Scholar.SendMessage("OnInteraction");
-        Assert.AreEqual(37.5f, Enemy.currentHealth);
+        Assert.AreEqual(45f, Enemy.currentHealth);
         yield return Wait(0.6f);
         Assert.IsFalse(Scholar.IsDazed, "he wakes up after the last strike");
         Scholar.SendMessage("OnInteraction");
-        Assert.AreEqual(37.5f, Enemy.currentHealth);
+        Assert.AreEqual(45f, Enemy.currentHealth);
+
+        // Now he is furious: first his spell, then the special moves work again.
+        Assert.IsTrue(Scholar.IsFurious);
+        yield return null;
+        Assert.IsFalse(Find<Button>("EffectButtonRight").interactable, "no magic works on him before his revenge");
+        yield return WaitForAttack();
+        yield return Wait(2f);
+        Assert.IsFalse(Scholar.IsFurious);
+        Assert.Less(Player.currentHealth, 60f, "nobody has raised the shield");
+        yield return null;
+        Assert.IsTrue(Find<Button>("EffectButtonRight").interactable);
         yield return new ExitPlayMode();
     }
 

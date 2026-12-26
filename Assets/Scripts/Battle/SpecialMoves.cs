@@ -68,13 +68,16 @@ public class SpecialMoves : MonoBehaviour
             else KeepPlaying(Current);
         }
 
+        // Nothing more can daze him while he is dazed, or before he has taken his revenge.
+        Scholar enemy = Scholar.Instance;
+        bool locked = enemy != null && (enemy.IsDazed || enemy.IsFurious);
         for (int i = 0; i < moves.Length; i++)
         {
-            moves[i].button.interactable = Current == null && moves[i].IsReady(now);
-            clocks[i].Show(moves[i].PartLeft(now), moves[i].SecondsLeft(now));
+            moves[i].button.interactable = Current == null && !locked && moves[i].IsReady(now);
+            clocks[i].Show(moves[i].PartLeft(now), moves[i].SecondsLeft(now), locked);
         }
         SpecialMove next = moves.OrderBy(move => move.SecondsLeft(now)).First();
-        cameraClock.Show(next.PartLeft(now), next.SecondsLeft(now));
+        cameraClock.Show(next.PartLeft(now), next.SecondsLeft(now), false);
 
         // The button that has to be pressed now cannot be missed.
         shutter.transform.localScale = Vector3.one * (Current == null ? 1f : 1.12f + 0.1f * Mathf.Sin(now * 14f));
@@ -108,7 +111,8 @@ public class SpecialMoves : MonoBehaviour
         Flash();
         if (Current == null)
         {
-            BattleCall.Say(moves.Any(move => move.IsReady(Time.time))
+            if (Scholar.Instance != null && Scholar.Instance.IsFurious) BattleCall.Say("He is furious! Use your <color=#C2185B>shield</color> first");
+            else BattleCall.Say(moves.Any(move => move.IsReady(Time.time))
                 ? "First pick a <color=#C2185B>special move</color>"
                 : "Your special moves are resting");
             return;

@@ -11,8 +11,8 @@ using UnityEngine.UI;
 public class GameLogicTests
 {
     private const string RotterdamRewards =
-        "Assets/RAW/ScriptableObjects/SideQuest/SideQuestRewardsDataRotterdam.asset";
-    private const string Inventory = "Assets/RAW/ScriptableObjects/Inventory/InventoryData.asset";
+        "Assets/Data/SideQuests/SideQuestRewardsRotterdam.asset";
+    private const string Inventory = "Assets/Data/Inventory/InventoryData.asset";
 
     private readonly List<Object> _created = new List<Object>();
     private int _step;
@@ -81,7 +81,7 @@ public class GameLogicTests
             var reward = data.Find(id);
             Assert.IsNotNull(reward, "side quest " + id);
             Assert.IsTrue(GeoMap.ForCity(0).Contains(reward.mapX, reward.mapY), "side quest " + id + " is not in Rotterdam");
-            StringAssert.StartsWith(id + "_Reward", AssetDatabase.GetAssetPath(reward.icon).Split('/').Last());
+            StringAssert.StartsWith($"SideQuestReward_{id:00}.", AssetDatabase.GetAssetPath(reward.icon).Split('/').Last());
         }
     }
 
@@ -135,7 +135,7 @@ public class GameLogicTests
     [Test]
     public void EveryMarkerGetsItsOwnCoordinates()
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/prefabs/DiamondLocation.prefab");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Diamond.prefab");
         Vector2 before = prefab.GetComponent<MapMarker>().gpsCoords;
         var controller = Create("controller").AddComponent<DynamicMapController>();
         controller.mapImage = Create("map", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
@@ -256,13 +256,13 @@ public class GameLogicTests
     [Test]
     public void ShieldProtectsOnlyWhileItIsRaised()
     {
-        var health = Create("health").AddComponent<HearthHealthManager>();
-        var bar = Create("bar").AddComponent<HearthHealthBar>();
-        var constants = AssetDatabase.LoadAssetAtPath<HealthSerializableConst>(
-            "Assets/RAW/ScriptableObjects/HealthManager/PlayerHealthConst.asset");
-        Set(bar, "healthSerializableConst", constants);
+        var health = Create("health").AddComponent<HeartHealth>();
+        var bar = Create("bar").AddComponent<HeartBar>();
+        var constants = AssetDatabase.LoadAssetAtPath<HealthSettings>(
+            "Assets/Data/Health/PlayerHealth.asset");
+        Set(bar, "healthSettings", constants);
         Set(bar, "hearts", new List<Image> { Create("heart", typeof(Image)).GetComponent<Image>() });
-        Set(health, "healthSerializableConst", constants);
+        Set(health, "healthSettings", constants);
         Set(health, "healthBar", bar);
         Call(health, "Awake");
 
@@ -283,14 +283,14 @@ public class GameLogicTests
     }
 
     // Total times from the document "Animation Milliseconds".
-    [TestCase("attack", 3.35f), TestCase("idle", 2.2f)]
+    [TestCase("Attack", 3.35f), TestCase("Idle", 2.2f)]
     public void EnemyAnimationLastsAsDesigned(string clip, float seconds) =>
-        Assert.That(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/RAW/Animations/" + clip + ".anim").length,
+        Assert.That(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/Battle/Scholar/Animations/" + clip + ".anim").length,
             Is.EqualTo(seconds).Within(0.03f));
 
     [TestCase(1f, 0), TestCase(0.5f, 1), TestCase(0f, 2)]
     public void HeartsShowTheRightPicture(float fill, int sprite) =>
-        Assert.AreEqual(sprite, HearthHealthBar.SpriteIndex(fill, 3));
+        Assert.AreEqual(sprite, HeartBar.SpriteIndex(fill, 3));
 
     [Test]
     public void SequenceStopsAtBothEndsAndFinishesOnce()
@@ -374,6 +374,23 @@ public class GameLogicTests
             Assert.AreEqual(new Vector2(1080, 2400), turned ? new Vector2(size.y, size.x) : size);
         }
         finally { Object.DestroyImmediate(display.gameObject); }
+    }
+
+    [TestCase(TextureFormat.RGB24)] // the camera
+    [TestCase(TextureFormat.RGBA32)] // a picture of the screen
+    public void PhotoIsSavedTheRightWayUp(TextureFormat format)
+    {
+        var photo = new Texture2D(32, 64, format, false);
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 32; x++) photo.SetPixel(x, y, y < 32 ? Color.red : x < 16 ? Color.green : Color.blue);
+        photo.Apply();
+        var saved = new Texture2D(2, 2);
+        Assert.IsTrue(saved.LoadImage(GalleryService.ToJpg(photo).Result));
+        Assert.AreEqual(new Vector2Int(32, 64), new Vector2Int(saved.width, saved.height));
+        Assert.Greater(saved.GetPixel(8, 8).r, 0.8f);
+        Assert.Greater(saved.GetPixel(6, 56).g, 0.8f);
+        Assert.Greater(saved.GetPixel(26, 56).b, 0.8f);
+        Object.DestroyImmediate(photo);
+        Object.DestroyImmediate(saved);
     }
 
     [TestCase(1080, 2400, 0f)]

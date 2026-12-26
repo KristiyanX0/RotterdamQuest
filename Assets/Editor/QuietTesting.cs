@@ -18,6 +18,6 @@ public static class QuietTesting
     {
         SessionState.SetBool(Key, true);
         EditorUtility.audioMasterMute = true;
-        EditorSceneManager.OpenScene("Assets/Scenes/WelcomeScreen.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/StartScreen.unity");
     }
 }

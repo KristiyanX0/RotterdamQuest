@@ -10,7 +10,7 @@ public static class AudioForPhones
     [MenuItem("Tools/Rotterdam Quest/Optimize Sounds for Phones")]
     public static void Optimize()
     {
-        foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/RAW" }))
+        foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" }))
         {
             var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(importer.assetPath);

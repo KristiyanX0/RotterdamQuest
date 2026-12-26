@@ -33,7 +33,7 @@ public static partial class AutoPlay
     public static void PlayChaos()
     {
         SessionState.SetBool(Key + ".Chaos", true);
-        Start("Assets/Scenes/WelcomeScreen.unity", false);
+        Start("Assets/Scenes/StartScreen.unity", false);
     }
 
     private static IEnumerator Chaos()
@@ -49,7 +49,7 @@ public static partial class AutoPlay
             int start = StartSteps[seed - 1];
             GameProgress.SetStep(Mathf.Max(start, 0));
             GameProgress.SetItems(new[] { (8, "potion"), (19, "shield"), (30, "sword") }.Where(item => start > item.Item1).Select(item => item.Item2));
-            SceneManager.LoadScene(start < 0 ? "WelcomeScreen" : start == 35 ? "IN_GAME_BEFORE_BATTLE" : "IN_GAME_SCENE");
+            SceneManager.LoadScene(start < 0 ? "StartScreen" : start == 35 ? "BeforeBattle" : "Adventure");
             yield return 1f;
             if (GameDialog.IsOpen) yield return Press("Continue");
             int withoutButtons = 0;
@@ -79,7 +79,7 @@ public static partial class AutoPlay
     }
 
     private static SequenceManager MapQuest() =>
-        SceneManager.GetActiveScene().name == "IN_GAME_SCENE" ? Object.FindAnyObjectByType<SequenceManager>() : null;
+        SceneManager.GetActiveScene().name == "Adventure" ? Object.FindAnyObjectByType<SequenceManager>() : null;
 
     /// <summary>One thing a player may do. True when the adventure is started from the beginning.</summary>
     private static bool ChaosTouch(Random random, ref int withoutButtons)
@@ -100,7 +100,7 @@ public static partial class AutoPlay
             Did.Add("walks");
             return false;
         }
-        if (choice < 60 && Object.FindAnyObjectByType<PlatformInputHandler>() is PlatformInputHandler enemy && enemy != null)
+        if (choice < 60 && Object.FindAnyObjectByType<Scholar>() is Scholar enemy && enemy != null)
         {
             enemy.SendMessage("OnInteraction");
             Did.Add("strikes");
@@ -157,7 +157,7 @@ public static partial class AutoPlay
         foreach (ImageSwitcherManager pages in Object.FindObjectsByType<ImageSwitcherManager>())
         {
             bool last = pages.GetComponent<Image>().sprite == pages.images.Last();
-            if (SceneManager.GetActiveScene().name == "IN_GAME_BEFORE_BATTLE" && FindButton("YES") != null != last)
+            if (SceneManager.GetActiveScene().name == "BeforeBattle" && FindButton("YES") != null != last)
                 Problem(last ? "the last page has no answers" : "the answers are on the wrong page");
         }
 
